@@ -21,7 +21,7 @@ function serve(folder) {
     } catch {res.writeHead(404);res.end();}
   });
 }
-async function run(variant){
+async function run(variant,benchOnly=false){
   const folder=build(variant,true),server=serve(folder);
   await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
   const url='http://127.0.0.1:'+server.address().port+'/';
@@ -126,6 +126,7 @@ async function run(variant){
     });
     const result=await bench();
     record(variant+'-profiled',{[variant]:result});
+    if(benchOnly){await page.close();return;}
     if(variant==='after'){
       await page.evaluate(()=>{__dbg.G.PREFS.quality='maximum'; window.__proof.setQuality('maximum')});
       await capture('maximum');record('maximum',{maximum:await bench()});
@@ -147,9 +148,15 @@ async function run(variant){
     for(const id of ['farmer','dog','cat','hen','cow','horse','sheep']){
       await capture('close-'+id,{close:id==='hen'?'chicken':id});
     }
-    await capture('third');await capture('hands');
-    const labels='overview barn field farmer cow horse sheep chicken dog cat third hands morning golden rain snow night noon close-farmer close-dog close-cat close-hen close-cow close-horse wide pens workshops close-sheep ui-overview overview'.split(' ');
-    for(let i=0;i<5;i++){
+    await capture('silo',{pos:[10.3,7,7.3],at:[6.2,5.6,-3.5]});
+    await capture('trough',{pos:[9.21,2.23,8.03],at:[8,.69,6.2]});
+    await capture('mill',{pos:[8.7,2.38,16.75],at:[6.51,1.85,14.32]});
+    await capture('grove',{pos:[-12,1.85,10.35],at:[-8.9,3.46,4.03],season:'summer',preset:'noon'});
+    await capture('grove-snow',{pos:[-12,1.85,10.35],at:[-8.9,3.46,4.03],season:'winter',preset:'snow'});
+    await capture('harvest',{pos:[-22,3.93,17],at:[-6,2,2],season:'fall',preset:'golden'});
+    await capture('third',{season:'summer',preset:'noon'});await capture('hands');
+    const labels='overview barn field farmer cow horse sheep chicken dog cat third hands morning golden rain snow night noon close-farmer close-dog close-cat close-hen close-cow close-horse wide pens workshops close-sheep ui-overview overview silo trough mill grove grove-snow harvest'.split(' ');
+    for(let i=0;i<6;i++){
       const jpg=await page.evaluate(async images=>{
         const canvas=document.createElement('canvas');canvas.width=864;canvas.height=729;
         const ctx=canvas.getContext('2d');
@@ -167,7 +174,10 @@ async function run(variant){
 }
 module.exports={serve};
 if(require.main===module)(async()=>{
-  for(const version of process.argv.slice(2))await run(version);
+  const version=process.argv[2];
+  // Baseline and all fixed presets share the very same machine for timings.
+  if(version==='after')await run('before',true);
+  await run(version);
   record('done');
 })().catch(e=>{
   record(report.stage,{failure:['TypeError','ReferenceError','SyntaxError','TimeoutError'].includes(e.name)?e.name:'Error',line:+(e.stack.match(/capture\.cjs:(\d+)/)?.[1]||0)});

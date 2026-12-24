@@ -39,8 +39,13 @@ module.exports=({html,game,sw,once,out,ns})=>{
   sw=once(sw,'const SHELL = [','const SHELL = ["forged.js",');
   before('function makeBarn() {','import {builders} from "./estate.js"; const estate=builders({box,beam,mergeStatic,M,std});');
   after('const barn = mergeStatic(makeBarn(), (o) => o.userData.door);','estate.barn(barn);');
-  patch('return mergeStatic(g);\n}\n// an invisible box','mergeStatic(g); estate.workshop(g); return g;\n}\n// an invisible box');
-  files.push('valley.js','light.js','harvest.js');
+  patch('return mergeStatic(g);\n}\n// an invisible box','mergeStatic(g); estate.workshop(g,bid); return g;\n}\n// an invisible box');
+  files.push('valley.js','light.js','harvest.js','orchard.js');
+  before('function makeTree(seed) {','import {coppice} from "./orchard.js";');
+  after('g.userData.canopy = sway;','coppice(sway,top,tips,seed,M.bark);');
+  patch('const [fc, fx] = canvas(128);','const [fc, fx] = canvas(512);fx.scale(4,4);');
+  patch('const fg = new THREE.PlaneGeometry(.16, .16);','const fg = new THREE.PlaneGeometry(.16, .16, 3, 3);for(let i=0;i<16;i++){const p=fg.attributes.position;p.setZ(i,1.55*(p.getX(i)**2+p.getY(i)**2));}fg.computeVertexNormals();');
+  after('const silo = mergeStatic(makeSilo());','estate.silo(silo);');
   fs.cpSync('visual-maps',path.join(out,'visual-maps'),{recursive:true});
   const maps=fs.readdirSync('visual-maps').filter(f=>f.endsWith('.jpg'));
   sw=once(sw,'const SHELL = [','const SHELL = ['+maps.map(f=>JSON.stringify('visual-maps/'+f)+',').join(''));
@@ -82,6 +87,8 @@ module.exports=({html,game,sw,once,out,ns})=>{
   game=once(game,'["high", "💎 Best"]','["high", "High"], ["maximum", "Maximum"]');
   game=once(game,'Battery saver is gentlest on the battery.','Maximum adds contact shading and full-resolution shadows. Battery saver reduces grass and effects.');
   patch('scene.add(f); mergeStatic(f); fences.push(f);','scene.add(f); mergeStatic(f); estate.rails(f,len); fences.push(f);');
+  before('if (busy && B.g.userData.chimney','estate.drive(B.g,busy,dt,G.reducedMotion());');
+  patch('s.position.x += dt * .25 * (1 + wind); s.scale.setScalar(.3 + s.userData.t * .55);','s.position.x+=dt*(.25*(1+wind)+.16*Math.sin(t*2.4+s.userData.t));s.position.z+=.12*dt*Math.cos(t*3.6);s.material.rotation+=.36*dt;s.scale.setScalar(.24+s.userData.t*.6);');
   files.push('studio.css');
   after('<link rel="stylesheet" href="compact-ui.css?v=1">','<link rel="stylesheet" href="studio.css">');
   function badge(icon,art){

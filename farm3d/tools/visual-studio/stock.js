@@ -33,7 +33,7 @@ function small(r,k,m){
   const h=(c,p,q,s=1,a=0)=>lens('head',c,p.map(t=>t*size),q.map(t=>t*size),s,14,a);
   const L=(c,ps,r,s=0)=>line('head',c,scale(ps),r*size,s);
   if(sheep){
-    h(0xe1d4bc,[0,.066,.003],[.082,.033,.068],2);
+    h(0xe1d4bc,[0,.064,.004],[.082,.032,.068],2);
     h(0x635249,[0,-.037,-.122],[.043,.029,.034]);
     h(0x362f2e,[0,-.028,-.143],[.025,.013,.015],4);
     L(ink,[[0,-.028,-.159],[0,-.042,-.156],[0,-.055,-.145]],.0019);
@@ -53,7 +53,7 @@ function small(r,k,m){
       line(ear,dark,[[0,0,0],[side*.083,.023,.008],[side*.155,.001,.024]],.038,1,12);
       lens(ear,0xab8279,[side*.075,.023,-.02],[.065,.017,.013],0,12,-.1*side);
     }
-    const x=side*(sheep?.060:cat?.040:.043),z=sheep?-.057:cat?-.073:-.074;
+    const x=side*(sheep?.060:cat?.040:.043),z=sheep?-.061:cat?-.080:-.077;
     h(face,[x*.95,.013,z+.012],[.023,.023,.02],1);
     L(sheep?face:dark,[[x*.55,.023,z-.002],[x,.031,z-.003],[x+side*.021,.022,z+.015]],.0057,1);
     m.eyelid(.015*size);
@@ -95,9 +95,9 @@ function small(r,k,m){
 }
 function hen(m){
   const {loft,lens,line}=m;
-  const down=0xcd9656,chest=0xb9632e,wing=0x643422,red=0xac2720;
+  const down=0xd59952,chest=0xc37f38,wing=0x643422,red=0xac2720;
   loft('body',down,'z',[[-.207,0,.04,.009,.02],[-.143,0,.016,.083,.097],[-.052,0,-.015,.125,.123],[.072,0,-.016,.123,.128],[.15,0,.008,.092,.096],[.217,0,.055,.012,.02]],5,26,4);
-  loft('neck',chest,'y',[[-.131,0,.028,.085,.094],[-.078,0,.01,.095,.086],[.008,0,-.032,.055,.058],[.064,0,-.045,.05,.052],[.087,0,-.049,.032,.04]],5);
+  loft('neck',(x,y)=>y<-.032?down:chest,'y',[[-.131,0,.032,.071,.074],[-.078,0,.019,.085,.081],[.008,0,-.032,.055,.058],[.064,0,-.045,.05,.052],[.087,0,-.049,.032,.04]],5);
   lens('head',down,[0,.017,-.009],[.057,.065,.067],5,20);
   for(let i=0;i<5;i++)lens('head',red,[0,.077+.008*Math.sin(i),-.052+i*.022],[.009,.02+.008*Math.sin(i),.016],0,10);
   loft('head',0xd99c34,'z',[[-.13,0,-.004,.0002,.0003],[-.088,0,.01,.017,.014],[-.048,0,.007,.022,.018]],0,10);
@@ -128,7 +128,14 @@ function hen(m){
 function large(r,k,m) {
   const cow=k==='cow', {lens,line}=m;
   m.copy(r.card.geometry,()=>true,(v,c,b)=>{
-    if(b.startsWith('eye'))return 4;
+    if(b.startsWith('eye')||(!cow&&b==='head'&&c.r<.016))return 4;
+    if(!cow&&b==='head'){
+      const head=m.origin('head');
+      const y=v.y-head.y,z=v.z-head.z;
+      const along=-.643*y-.766*z,up=.766*y-.643*z;
+      const stripe=Math.exp(-(((v.x-head.x+.006*Math.sin(51*along))/.021)**2));
+      if(up>.016&&along>.056&&along<.381)c.lerp({r:.86,g:.74,b:.59},stripe*(1-Math.sin(along*5)*.31));
+    }
     if(b.startsWith('hoof'))return 0;
     if(cow&&b==='jaw')return 6;
     if(!cow&&b==='body'){

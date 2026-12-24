@@ -117,7 +117,9 @@ async function mobile(browser,url,label,replaceWorker){
         sw.addEventListener('controllerchange',()=>{window.updatedWorker=!!sw.controller&&prior!==sw.controller;},{once:true});
         await reg.update();
       });
-      await page.waitForFunction(()=>window.updatedWorker);
+      // Controller handoff may precede the activate event's cache cleanup.
+      await page.waitForFunction(()=>window.updatedWorker&&navigator.serviceWorker.controller?.state==='activated');
+      checkpoint('update-activated');
       assert.equal(await page.evaluate(()=>caches.has('sunny-studio-after-initial')),false);
       checkpoint('update-installed',{workerChanged:true});
     }
@@ -136,6 +138,10 @@ async function mobile(browser,url,label,replaceWorker){
   });
   assert.deepEqual(restored,saved);
   await capture('offline');
+  if(replaceWorker){
+    assert(await page.evaluate(()=>!!__dbg.scene.getObjectByName('Architectural details')));
+    result.upgradedScene=true;
+  }
   if(portable){
     checkpoint('portable-settings');
     await tap('#preview-tools-launch');
@@ -148,6 +154,17 @@ async function mobile(browser,url,label,replaceWorker){
     await tap('[data-act="quality"][data-k="auto"]');
     await page.waitForFunction(()=>__dbg.G.PREFS.quality==='auto');
     result.changedPreset=true;
+    const source=['hud','tools','first','stride','offline','graphics'].map(n=>fs.readFileSync(path.join(out,label+'-'+n+'.png')).toString('base64'));
+    const review=await page.evaluate(async images=>{
+      const canvas=document.createElement('canvas');canvas.width=1110;canvas.height=810;
+      const ctx=canvas.getContext('2d');
+      for(const [i,data] of images.entries()){
+        const img=new Image();img.src='data:image/png;base64,'+data;await img.decode();
+        ctx.drawImage(img,i%2*555,Math.floor(i/2)*270,555,270);
+      }
+      return canvas.toDataURL('image/jpeg',.84).split(',')[1];
+    },source);
+    fs.writeFileSync(path.join(out,'mobile-sheet0.jpg'),Buffer.from(review,'base64'));
   }
   assert.equal(result.external,0);assert.equal(result.errors,0);assert.equal(result.blocked,0);
   checkpoint(label+'-pass',{[label+'Reload']:true});

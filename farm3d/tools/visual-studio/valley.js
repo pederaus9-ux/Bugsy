@@ -113,6 +113,21 @@ export function fieldMaterials({M,ground,renderer,leafMat,grass,windU}){
     };
     m.needsUpdate=true;
   }
+  for(const m of [M.stone,M.rock]){
+    patch(m,'fieldstone',`
+      float grain=vnoise(vWP.xz*36.+vWP.y*18.);
+      float band=vnoise(vWP.xz*3.5+vWP.y);
+      float moss=smoothstep(.5,.81,band+.19*grain)*clamp(.48+vWN.y*.52-vWP.y*.55,0.,1.);
+      diffuseColor.rgb*=vec3(.83,.81,.77)*(.77+.38*grain);
+      diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(stLichen,vWP.xz*1.14+vWP.y*.25).rgb*.67,.75*moss);
+    `,{stLichen:rock});
+  }
+  patch(M.silo,'galvanized',`
+    float drip=vnoise(vec2(vWP.x+vWP.z,vWP.y*.033)*19.);
+    float seam=1.-smoothstep(.018,.083,abs(fract(vWP.y*.354+.5)-.5));
+    diffuseColor.rgb*=vec3(.96,.95,.92)*(.78+drip*.28);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.063,.031),.42*seam*smoothstep(.54,.76,drip));
+  `);
   water(M.water);
   return max=>{
     for(const t of library.values()){

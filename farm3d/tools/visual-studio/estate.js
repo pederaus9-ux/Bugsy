@@ -61,7 +61,29 @@ export function builders({box,beam,mergeStatic,M,std}){
     bulb.position.set(0,3.955,6.14);g.add(bulb);
     fit(root,g);
   }
-  function workshop(g){
+  const drives=new WeakMap();
+  function millwork(g){
+    const wheel=new T.Group(),part=new T.Group();
+    for(const [radius,rim,metal] of [[.54,.045,iron],[.482,.011,bronze],[.104,.059,iron]]){
+      const band=new T.Mesh(new T.TorusGeometry(radius,rim,8,48),metal);
+      band.rotation.y=Math.PI*.5;part.add(band);
+    }
+    for(let i=0;i<5;i++){
+      const spoke=box(.055,.054,1.033,bronze,0,0,0);
+      spoke.rotation.x=i*Math.PI/5;part.add(spoke);
+    }
+    const hub=new T.Mesh(new T.CylinderGeometry(.083,.083,.191,14),bronze);
+    hub.rotation.z=Math.PI*.5;part.add(hub);
+    const boss=box(.06,.067,.073,bronze,.035,.527,0);part.add(boss);
+    fit(wheel,part);
+    wheel.position.set(1.78,1.43,.018);g.add(wheel);drives.set(g,{wheel,speed:0});
+  }
+  function drive(g,busy,dt,reduced){
+    const d=drives.get(g);if(!d||reduced)return;
+    d.speed+=((busy?4.9:0)-d.speed)*(1-Math.exp(-dt*2.8));
+    d.wheel.rotation.x=(d.wheel.rotation.x-d.speed*dt)%(Math.PI*2);
+  }
+  function workshop(g,bid){
     const d=new T.Group();
     for(const s of [-1,1]){
       const x=s*1.15;
@@ -79,6 +101,7 @@ export function builders({box,beam,mergeStatic,M,std}){
     for(const y of [.6,1.82])d.add(box(.325,.06,.041,iron,-.44,y,1.556));
     d.add(box(.062,.182,.075,bronze,.383,1.15,1.56));
     fit(g,d);
+    if(bid==='feedmill'||bid==='sugarmill')millwork(g);
   }
   function rails(g,len){
     const detail=new T.Group(),n=Math.max(1,Math.round(len/2)),w=len/n;
@@ -92,5 +115,25 @@ export function builders({box,beam,mergeStatic,M,std}){
     }
     fit(g,detail);
   }
-  return {barn,workshop,rails};
+  function silo(group){
+    const g=new T.Group();
+    // Galvanized safety hoops with three vertical stays behind the ladder.
+    for(let j=0;j<8;j++){
+      const arc=new T.Mesh(new T.TorusGeometry(.433,.024,6,28,Math.PI),M.metal);
+      arc.position.set(0,2.55+.915*j,1.654);arc.rotation.x=Math.PI/2;g.add(arc);
+      for(const s of [-1,1])g.add(box(.228,.054,.061,iron,s*.338,arc.position.y,1.654));
+    }
+    for(let i=-1;i<2;i++)g.add(box(.035,6.44,.042,M.metal,.433*Math.sin(i*.88),5.75,1.654+.433*Math.cos(i*.88)));
+    for(const s of [-1,1])for(let i=0;i<11;i++){
+      g.add(box(.065,.078,.217,iron,s*.25,.51+.76*i,1.58));
+    }
+    const outlet=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([
+      new T.Vector3(-1.59,.65,.34),new T.Vector3(-1.59,7.88,.34),
+      new T.Vector3(-1.53,9.55,.28),new T.Vector3(-.98,10.17,.14),
+      new T.Vector3(-.23,10.17,0)
+    ]),36,.095,12,false),M.metal);
+    g.add(outlet);
+    fit(group,g);
+  }
+  return {barn,workshop,rails,silo,drive};
 }

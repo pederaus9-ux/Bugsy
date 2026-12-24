@@ -8,8 +8,8 @@ if(fs.existsSync(path.join(dest,'metrics.json'))){
   const s=read('metrics.json').toString();
   if(s.length<2500&&/^[\s{}":,\w.\[\]-]+$/.test(s))console.log('MEASURE '+JSON.stringify(JSON.parse(s)));
 }
-for(const v of ['before','after']){
-  for(let i=0;i<5;i++){
+for(const v of ['before','after','mobile']){
+  for(let i=0;i<6;i++){
     const f=v+'-sheet'+i+'.jpg';
     if(!fs.existsSync(path.join(dest,f)))continue;
     const b=read(f);

@@ -2,6 +2,7 @@ import * as T from './lib/three.module.min.js';
 import {ShaderPass} from './lib/addons/postprocessing/ShaderPass.js';
 import {motion,detail} from './surfaces.js';
 import {setSky,fieldMaterials} from './valley.js';
+import {windbreak} from './orchard.js';
 import {chaff} from './harvest.js';
 
 // Depth is sampled before bloom/tone mapping. Compare opposing depth
@@ -89,6 +90,7 @@ export function daylight(o){
   const {G,scene,renderer,camera,composer,grade,bloom,sun,hemi,rain,snow,setShadow,lamp,tiltH,tiltV}=o;
   const quality=fieldMaterials(o),occlusion=contacts(composer,camera);
   const dust=chaff(scene);valley(scene);
+  const border=windbreak(scene,o.leafMat);
   weatherParticles(rain,false);weatherParticles(snow,true);
   let previous,season,lastMode;
   const rim=new T.DirectionalLight(0xfff2ce,.64);
@@ -121,6 +123,10 @@ export function daylight(o){
     const max=q==='maximum',eco=q==='battery',balanced=q==='balanced';
     detail.value=eco?0:balanced?.42:1;
     quality(max);occlusion(max);
+    border.grove.visible=!eco;
+    scene.traverse(object=>{
+      if(object.name==='Winter branchwork')object.visible=!eco;
+    });
     if(max){
       const shadow=Math.min(4096,renderer.capabilities.maxTextureSize);
       setShadow(shadow);
@@ -136,6 +142,7 @@ export function daylight(o){
       const p=o.preset();
       if(previous!==p||season!==G.THEME.season){
         previous=p;season=G.THEME.season;setSky(season,p);
+        border.m.color.set(season==='winter'?0xbcdbff:season==='fall'?0xece0ad:0xd8f2dd);
         const evening=p.sunEl<15,night=!!p.night,cloud=!!(p.rain||p.snow);
         scene.environmentIntensity=night?.16:cloud?.36:.44;
         sun.intensity=p.sunI*(evening?.86:1.09);
