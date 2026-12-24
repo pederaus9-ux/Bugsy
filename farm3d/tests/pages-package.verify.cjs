@@ -166,7 +166,10 @@ function normalizeCowAimScope(file,text){
 }
 // A39: account for only the approved A38 postimages. The original manifest stays frozen;
 // output validation below still compares the actual, current bytes without normalization.
+const summer=require('./helpers/a54-scope.cjs');
 function historicalAccounting(source, manifest) {
+  for(const file of Object.keys(summer.receipt.assets))summer.verify(file,source.get(file));
+  for(const file of Object.keys(summer.receipt.files))assert(summer.current(file,source.get(file)),'Exact Summer Fair production source');
   // Normalize a NEW map for historical accounting only; source/output verification remains raw.
   source=new Map([...source].map(([file,bytes])=>[file,cowRecovery.normalizeA53CowRecovery(file,bytes)]));
   for(const file of Object.keys(ui.scope.assets)){assert(source.has(file),'Missing A52 asset');ui.verifyA52Asset(file,source.get(file));}
@@ -227,8 +230,10 @@ function accountingControls(source, manifest) {
     ['unrelated unchanged asset', m => {const file = manifest.staticSource.find(e => !['farm3d/auth.js','farm3d/index.html','farm3d/sw.js'].includes(e.path)).path; m.set(file, Buffer.concat([m.get(file), Buffer.from('corrupt')]));}]
   ];
   controls.push(
-    ['downgraded A52 cache version',m=>m.set('farm3d/sw.js',Buffer.from(m.get('farm3d/sw.js').toString().replace('sa3d-v94','sa3d-v93')))],
-    ['unknown A53 cache version',m=>m.set('farm3d/sw.js',Buffer.from(m.get('farm3d/sw.js').toString().replace('sa3d-v94','sa3d-v95')))],
+    ['downgraded A52 cache version',m=>m.set('farm3d/sw.js',Buffer.from(m.get('farm3d/sw.js').toString().replace('sa3d-v95','sa3d-v93')))],
+    ['unknown A53 cache version',m=>m.set('farm3d/sw.js',Buffer.from(summer.previous('sw.js',m.get('farm3d/sw.js')).toString().replace('sa3d-v94','sa3d-v95')))],
+    ['unassigned worker version',m=>m.set('farm3d/sw.js',Buffer.from(m.get('farm3d/sw.js').toString().replace('sa3d-v95','sa3d-v96')))],
+    ['wrong Summer Fair asset',m=>m.set('farm3d/summer/light.js',Buffer.from('broken'))],
     ...Object.keys(ui.scope.assets).flatMap(file=>[
       ['missing A52 '+file,m=>m.delete(file)],
       ['corrupt A52 '+file,m=>m.set(file,Buffer.from('corrupt'))]
@@ -252,6 +257,10 @@ source.set('farm3d/plot-support.js',fs.readFileSync(path.join(ROOT,'farm3d/plot-
 assert.equal(source.size,122,'121 preserved runtime entries plus one exact field helper');
 for(const file of Object.keys(ui.scope.assets)){const bytes=fs.readFileSync(path.join(ROOT,file));ui.verifyA52Asset(file,bytes);source.set(file,bytes);}
 assert.equal(source.size,125,'122 historical assets plus three exact A52 UI assets');
+for(const f of Object.keys(summer.receipt.assets)){
+  const b=fs.readFileSync(path.join(ROOT,f));summer.verify(f,b);assert(!source.has(f));source.set(f,b);
+}
+assert.equal(source.size,154,'125 existing runtime files plus 29 Summer Fair assets');
 const accounting = historicalAccounting(source, manifest);
 const sourceControls = accountingControls(source, manifest);
 const evidenceDiff=git('diff','--name-only','2f9a8241b8230938dd816e1c0fac52551a263f69','HEAD','--',EVIDENCE).split('\n').filter(Boolean);

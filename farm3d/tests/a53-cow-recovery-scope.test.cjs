@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const h=require('./helpers/a53-cow-recovery-scope.cjs'),root=path.resolve(__dirname,'../..');
 const read=f=>fs.readFileSync(path.join(root,f));
 for(const file of Object.keys(h.scope.files))test('exact release inverse and corruption rejection '+file,()=>{
- const current=read(file),entry=h.scope.files[file];assert.equal(h.sha(current),entry.afterSha256);
+ const current=h.summer.previous(file,read(file)),entry=h.scope.files[file];assert.equal(h.sha(current),entry.afterSha256);
  const previous=h.normalizeA53CowRecovery(file,current);assert.equal(h.sha(previous),entry.beforeSha256);
  assert.equal(h.normalizeA53CowRecovery(file,current.toString()),previous.toString());
  let replay=previous.toString();for(const x of entry.hunks){assert.equal(replay.split(x.before).length,2);replay=replay.replace(x.before,()=>x.after);}assert.equal(replay,current.toString());
@@ -11,7 +11,7 @@ for(const file of Object.keys(h.scope.files))test('exact release inverse and cor
  for(const bytes of [previous,Buffer.concat([current,Buffer.from('\n/* unrelated */')]),mutated])assert.throws(()=>h.normalizeA53CowRecovery(file,bytes));
 });
 test('non-target UI save auth and helper bytes remain untouched by outer inverse',()=>{for(const f of ['farm3d/game.js','farm3d/auth.js','farm3d/a52-ui.js']){const b=Buffer.from('synthetic unchanged bytes');assert.equal(h.normalizeA53CowRecovery(f,b),b);}});
-test('cache delta only exact v93 to v94 with no shell or lifecycle change',()=>{const b=read('farm3d/sw.js'),old=h.normalizeA53CowRecovery('sw.js',b);assert.equal(b.toString().replace('const CACHE = "sa3d-v94";','const CACHE = "sa3d-v93";'),old.toString());for(const v of ['v92','v93','v95'])assert.throws(()=>h.normalizeA53CowRecovery('sw.js',Buffer.from(b.toString().replace('sa3d-v94','sa3d-'+v))));});
+test('cache delta only exact v93 to v94 with no shell or lifecycle change',()=>{const b=h.summer.previous('sw.js',read('farm3d/sw.js')),old=h.normalizeA53CowRecovery('sw.js',b);assert.equal(b.toString().replace('const CACHE = "sa3d-v94";','const CACHE = "sa3d-v93";'),old.toString());for(const v of ['v92','v93','v95'])assert.throws(()=>h.normalizeA53CowRecovery('sw.js',Buffer.from(b.toString().replace('sa3d-v94','sa3d-'+v))));});
 test('real package verifier checks actual release output not reconstructed predecessor',()=>{
  const text=read('farm3d/tests/pages-package.verify.cjs').toString();
  const c={assert,Buffer,LIMIT:1_000_000_000,sha:h.sha,path,EVIDENCE:'farm3d/tests/evidence/',CACHE_SNAPSHOTS:'farm3d/tests/fixtures/cache-source-snapshots/'};vm.createContext(c);vm.runInContext(text.slice(text.indexOf('function localPath('),text.indexOf('function negativeControls()'))+';globalThis.api={dependencies,localPath,verifyPackage};',c);

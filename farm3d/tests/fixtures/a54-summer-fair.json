@@ -1,0 +1,396 @@
+{
+  "schema": 1,
+  "amendment": "A54",
+  "cache": "sa3d-v95",
+  "base": "c87c60420617d0f34c8475f5e5c6b5b2557a992a",
+  "files": {
+    "farm3d/index.html": {
+      "before": "ae44d6ade0a2f4542d9431882dc0bd741f35f5ef",
+      "hunks": [
+        {
+          "at": 59296,
+          "before": "import * as THREE from \"./lib/three.module.min.js\";",
+          "after": "import * as THREE from \"./lib/three.module.min.js\";\nimport {skinStock} from \"./summer/stock.js\"; import {finish,motion,detail} from \"./summer/surfaces.js\";"
+        },
+        {
+          "at": 147185,
+          "before": "this.rig3d = live || (Cow3D && kind === \"cow\" ? A : null);",
+          "after": "this.rig3d = live || (Cow3D && kind === \"cow\" ? A : null);\nif(this.rig3d){skinStock(this.rig3d,kind);finish(this.rig3d.card.material);}"
+        },
+        {
+          "at": 418213,
+          "before": "const playerMotion = installPlayerMotion({THREE,G,camera,fallback:hands,",
+          "after": "finish(hands.userData.skin,6); finish(hands.userData.sleeve,8);\nconst playerMotion = installPlayerMotion({THREE,G,camera,fallback:hands,"
+        },
+        {
+          "at": 427349,
+          "before": "bootStep(\"drawing the first picture\");",
+          "after": "const studio={update(dt,t){motion.value=G.reducedMotion()?0:t;}};\nbootStep(\"drawing the first picture\");"
+        },
+        {
+          "at": 423118,
+          "before": "if (perf) perf.render(); else composer.render();",
+          "after": "studio.update(dt,t);\nif (perf) perf.render(); else composer.render();"
+        },
+        {
+          "at": 77556,
+          "before": "function makeBarn() {",
+          "after": "import {builders} from \"./summer/estate.js\"; const estate=builders({box,beam,mergeStatic,M,std});\nfunction makeBarn() {"
+        },
+        {
+          "at": 116144,
+          "before": "const barn = mergeStatic(makeBarn(), (o) => o.userData.door);",
+          "after": "const barn = mergeStatic(makeBarn(), (o) => o.userData.door);\nestate.barn(barn);"
+        },
+        {
+          "at": 262428,
+          "before": "return mergeStatic(g);\n}\n// an invisible box",
+          "after": "mergeStatic(g); estate.workshop(g,bid); return g;\n}\n// an invisible box"
+        },
+        {
+          "at": 85215,
+          "before": "function makeTree(seed) {",
+          "after": "import {coppice} from \"./summer/orchard.js\";\nfunction makeTree(seed) {"
+        },
+        {
+          "at": 86417,
+          "before": "g.userData.canopy = sway;",
+          "after": "g.userData.canopy = sway;\ncoppice(sway,top,tips,seed,M.bark);"
+        },
+        {
+          "at": 110758,
+          "before": "const [fc, fx] = canvas(128);",
+          "after": "const [fc, fx] = canvas(512);fx.scale(4,4);"
+        },
+        {
+          "at": 111403,
+          "before": "const fg = new THREE.PlaneGeometry(.16, .16);",
+          "after": "const fg = new THREE.PlaneGeometry(.16, .16, 3, 3);for(let i=0;i<16;i++){const p=fg.attributes.position;p.setZ(i,1.55*(p.getX(i)**2+p.getY(i)**2));}fg.computeVertexNormals();"
+        },
+        {
+          "at": 130839,
+          "before": "const silo = mergeStatic(makeSilo());",
+          "after": "const silo = mergeStatic(makeSilo());\nestate.silo(silo);"
+        },
+        {
+          "at": 59296,
+          "before": "import * as THREE from \"./lib/three.module.min.js\";",
+          "after": "import * as THREE from \"./lib/three.module.min.js\";\nimport {sunlight,countryRoad} from \"./summer/valley.js\"; import {daylight} from \"./summer/light.js\"; import {cultivar} from \"./summer/harvest.js\";"
+        },
+        {
+          "at": 67127,
+          "before": "}\nfunction weatherize(mat)",
+          "after": "  sunlight(sh);\n}\nfunction weatherize(mat)"
+        },
+        {
+          "at": 103090,
+          "before": "pm.rotation.x = -Math.PI / 2;",
+          "after": "countryRoad(pm.material);\npm.rotation.x = -Math.PI / 2;"
+        },
+        {
+          "at": 427946,
+          "before": "const studio={update(dt,t){motion.value=G.reducedMotion()?0:t;}};",
+          "after": "const studio=daylight({G,M,plots,phone:PHONE,target:cam.target,ground,grass:GRASS.grass,windU,leafMat,scene,renderer,camera,composer,grade,bloom,sun,hemi,rain,snow,setShadow,lamp,tiltH,tiltV,preset:()=>P,walking:()=>!!walk});"
+        },
+        {
+          "at": 257083,
+          "before": "const mesh = new THREE.InstancedMesh(cropGeo[L.shape], P.mat, L.n);",
+          "after": "const light=cropGeo[L.shape],full=cultivar(crop); const mesh=new THREE.InstancedMesh(light,P.mat,L.n); mesh.userData.silhouettes=[light,full]; const hit=mesh.raycast;mesh.raycast=function(ray,hits){const draw=this.geometry,sphere=this.boundingSphere;try{this.geometry=light;this.boundingSphere=null;hit.call(this,ray,hits)}finally{this.geometry=draw;this.boundingSphere=sphere}};"
+        },
+        {
+          "at": 391814,
+          "before": "if (r === true) { sliceFx(i, crop);",
+          "after": "if (r === true) { studio.emit(plots[i].g.position,true);window.dispatchEvent(new CustomEvent(\"fair-pick\",{detail:crop})); sliceFx(i, crop);"
+        },
+        {
+          "at": 391494,
+          "before": "if (p && !p.crop && G.plant(i, armed, farmDrag && farmDrag.n > 0)) {",
+          "after": "if (p && !p.crop && G.plant(i, armed, farmDrag && farmDrag.n > 0)) {\nstudio.emit(plots[i].g.position,false); window.dispatchEvent(new Event(\"fair-plant\"));"
+        },
+        {
+          "at": 425180,
+          "before": "4 * QUALITY.pr;",
+          "after": "1.45 * QUALITY.pr;"
+        },
+        {
+          "at": 299576,
+          "before": "setShadow(2048); bloom.enabled = true; tiltH.enabled = tiltV.enabled = false;",
+          "after": "setShadow(2048); bloom.enabled = true; tiltH.enabled = tiltV.enabled = false;studio.configure(G.PREFS.quality);"
+        },
+        {
+          "at": 427969,
+          "before": "if (walk) return; // Walk mode runs at full quality; the chosen setting comes back when you stop walking",
+          "after": "if (walk) {ultra(true);return;}"
+        },
+        {
+          "at": 428378,
+          "before": "if (QUALITY.auto) watchFrames();",
+          "after": "studio.configure(q); if (QUALITY.auto) watchFrames();"
+        },
+        {
+          "at": 428361,
+          "before": "  applySize();\n  studio.configure(q);",
+          "after": "  if(q===\"maximum\") QUALITY.pr=devicePixelRatio||1;\n  applySize();\n  studio.configure(q);"
+        },
+        {
+          "at": 298118,
+          "before": "farmer.rotation.y += d * .2;",
+          "after": "farmer.rotation.y += d * (1-Math.exp(-13.4*(w.gdt||1/60)));"
+        },
+        {
+          "at": 238184,
+          "before": "const k = qs.has(\"shot\") ? 1 : 1 - Math.exp(-dt * 9);",
+          "after": "const k = qs.has(\"shot\") || G.reducedMotion() ? 1 : 1 - Math.exp(-dt * 11);"
+        },
+        {
+          "at": 106704,
+          "before": "const lowGrass = PHONE;",
+          "after": "const lowGrass = PHONE && G.PREFS.quality !== \"maximum\";"
+        },
+        {
+          "at": 299404,
+          "before": "const auto = (G.PREFS.quality || \"auto\") === \"auto\"; QUALITY.fps30 = false;",
+          "after": "const auto = (G.PREFS.quality || \"auto\") === \"auto\"; QUALITY.fps30 = G.PREFS.quality===\"battery\";"
+        },
+        {
+          "at": 299635,
+          "before": "QUALITY.pr = window.devicePixelRatio || 1;",
+          "after": "QUALITY.pr = G.PREFS.quality===\"battery\"?Math.min(1,DPR):G.PREFS.quality===\"balanced\"?Math.min(1.5,DPR):window.devicePixelRatio || 1;"
+        },
+        {
+          "at": 109832,
+          "before": "grassMesh.setColorAt(k, t.c);",
+          "after": "grassMesh.setColorAt(k, t.c.multiplyScalar(.80));"
+        },
+        {
+          "at": 301339,
+          "before": "multiplyScalar(on ? 2.6 : 1)",
+          "after": "multiplyScalar(on ? 1.38 : 1)"
+        },
+        {
+          "at": 402728,
+          "before": "M.red.normalMap = tex(n);",
+          "after": "if(!M.red.normalMap?.image?.src?.includes(\"visual-maps\"))M.red.normalMap = tex(n);"
+        },
+        {
+          "at": 402989,
+          "before": "M.roof.normalMap = tex(n);",
+          "after": "if(!M.roof.normalMap?.image?.src?.includes(\"visual-maps\"))M.roof.normalMap = tex(n);"
+        },
+        {
+          "at": 227564,
+          "before": "float n = fbm(uv * 1.4);",
+          "after": "float n = fbm(uv * 1.4) + .041 * fbm(uv * 8.);"
+        },
+        {
+          "at": 227903,
+          "before": "c = mix(c, cc, cov * .96);",
+          "after": "cc+=sunCol*pow(s,12.)*pow(1.-abs(cov-.5),4.)*.47; c=mix(c,cc,cov*.94);"
+        },
+        {
+          "at": 120021,
+          "before": "scene.add(f); mergeStatic(f); fences.push(f);",
+          "after": "scene.add(f); mergeStatic(f); estate.rails(f,len); fences.push(f);"
+        },
+        {
+          "at": 268080,
+          "before": "if (busy && B.g.userData.chimney",
+          "after": "estate.drive(B.g,busy,dt,G.reducedMotion());\nif (busy && B.g.userData.chimney"
+        },
+        {
+          "at": 268481,
+          "before": "s.position.x += dt * .25 * (1 + wind); s.scale.setScalar(.3 + s.userData.t * .55);",
+          "after": "s.position.x+=dt*(.25*(1+wind)+.16*Math.sin(t*2.4+s.userData.t));s.position.z+=.12*dt*Math.cos(t*3.6);s.material.rotation+=.36*dt;s.scale.setScalar(.24+s.userData.t*.6);"
+        },
+        {
+          "at": 46029,
+          "before": "<link rel=\"stylesheet\" href=\"compact-ui.css?v=1\">",
+          "after": "<link rel=\"stylesheet\" href=\"compact-ui.css?v=1\">\n<link rel=\"stylesheet\" href=\"summer/studio.css\">"
+        },
+        {
+          "at": 49768,
+          "before": "<span class=\"ic\">🪙</span>",
+          "after": "<span class=\"ic\"><svg aria-hidden=\"true\" viewBox=\"0 0 32 32\"><circle cx=\"16\" cy=\"17\" r=\"14\" fill=\"#a76321\"/><circle cx=\"16\" cy=\"15\" r=\"13\" fill=\"#ffc650\" stroke=\"#fff5b2\" stroke-width=\"1.6\"/><circle cx=\"16\" cy=\"15\" r=\"9\" stroke=\"#cc8021\" stroke-width=\"1.5\" fill=\"#ec9d31\"/><path d=\"m16 7 2.5 5.4 5.6.6-4.4 4.1 1.2 5.2-4.9-2.8-5 2.8 1.3-5.2L8 13l5.5-.6z\" fill=\"#fff3a4\"/></svg></span>"
+        },
+        {
+          "at": 50401,
+          "before": "<span class=\"ic\">💎</span>",
+          "after": "<span class=\"ic\"><svg aria-hidden=\"true\" viewBox=\"0 0 32 32\"><path d=\"M2 13 9 5H23L30 13 16 29Z\" fill=\"#1b78a1\" stroke=\"#12536e\" stroke-linejoin=\"round\"/><path d=\"M2 13 9 5H23L30 13Z\" fill=\"#64dbe4\"/><path d=\"M10 13 16 5 22 13 16 28Z\" fill=\"#36b2cf\"/><path d=\"M10 13 16 5 22 13Z\" fill=\"#b8ffff\"/><path d=\"M2 13 10 13 16 28Z\" fill=\"#82e4ef\"/><path d=\"M7 9 9 3 11 9 16 10 11 11 9 16 8 11 3 10Z\" fill=\"#fff\"/></svg></span>"
+        },
+        {
+          "at": 46079,
+          "before": "<link rel=\"stylesheet\" href=\"summer/studio.css\">",
+          "after": "<link rel=\"stylesheet\" href=\"summer/studio.css\">\n<link rel=\"stylesheet\" href=\"summer/journal.css\">"
+        },
+        {
+          "at": 60145,
+          "before": "import * as THREE from \"./lib/three.module.min.js\";",
+          "after": "import * as THREE from \"./lib/three.module.min.js\";\nimport {almanac} from \"./summer/almanac.js\";"
+        },
+        {
+          "at": 232575,
+          "before": "let weatherSeason = null;",
+          "after": "let fairSky = null;\nlet weatherSeason = null;"
+        },
+        {
+          "at": 368090,
+          "before": "applyWeather() { seasonalLeaves.setSeason(G.THEME.season);",
+          "after": "applyWeather() { if(fairSky)return; seasonalLeaves.setSeason(G.THEME.season);"
+        },
+        {
+          "at": 232714,
+          "before": "weatherSeason = G.THEME.season;\n  seasonalLeaves.setSeason(G.THEME.season);",
+          "after": "weatherSeason = G.THEME.season;\n  seasonalLeaves.setSeason(fairSky?(fairSky===\"snow\"?\"winter\":\"summer\"):G.THEME.season);"
+        },
+        {
+          "at": 421278,
+          "before": "setPreset(qs.get(\"preset\") || G.lookNow());",
+          "after": "setPreset(fairSky || qs.get(\"preset\") || G.lookNow());"
+        },
+        {
+          "at": 430255,
+          "before": "bootStep(\"drawing the first picture\");",
+          "after": "const fair=almanac({G,scene,cam,view,plots,sites:()=>({chicken:chickenYard,cow:cowYard,...remainingYards}),shops:()=>buildings,foliage:leafMat,project:key=>GV.screenPos(key),preset:()=>P,ready:()=>!walk&&!editMode&&!wardrobeOn&&!visiting&&!animalPenEditing&&!photoMode&&!intro&&!G.panel,focus:focusOn,openSeeds,sky:()=>fairSky,setSky:name=>{fairSky=name===\"local\"?null:name;setPreset(fairSky||G.lookNow());}});\nbootStep(\"drawing the first picture\");"
+        },
+        {
+          "at": 425774,
+          "before": "studio.update(dt,t);",
+          "after": "studio.update(dt,t);\nfair(dt,t);"
+        },
+        {
+          "at": 410241,
+          "before": "dur:5200, done, to, from:{yaw:to.yaw + 2.4, pitch:1.1, dist:68, target:to.target.clone().add(new THREE.Vector3(-8, 0, -6))}",
+          "after": "dur:7200, done, to, from:{yaw:.33, pitch:.125, dist:22, target:new THREE.Vector3(-6,3.25,4)}"
+        },
+        {
+          "at": 410466,
+          "before": "el.addEventListener(\"pointerdown\", done);",
+          "after": "el.addEventListener(\"pointerdown\",()=>{done();if(intro){const b=intro.to;Object.assign(cam,{yaw:b.yaw,pitch:b.pitch,dist:b.dist});cam.target.copy(b.target);intro=null;}});"
+        },
+        {
+          "at": 430366,
+          "before": "const fair=almanac({G,scene,cam,view,plots,",
+          "after": "document.addEventListener(\"click\",e=>{if(e.target.closest?.(\"[data-act=look],[data-act=wxOff]\"))fairSky=null;},true);\nconst fair=almanac({G,scene,cam,view,plots,"
+        },
+        {
+          "at": 430331,
+          "before": "preset:()=>P,walking:()=>!!walk",
+          "after": "season:()=>fairSky?(fairSky===\"snow\"?\"winter\":\"summer\"):G.THEME.season,preset:()=>P,walking:()=>!!walk"
+        },
+        {
+          "at": 60145,
+          "before": "import * as THREE from \"./lib/three.module.min.js\";",
+          "after": "import * as THREE from \"./lib/three.module.min.js\";\nimport {trades,market} from \"./summer/village.js\";"
+        },
+        {
+          "at": 264360,
+          "before": "estate.workshop(g,bid); return g;",
+          "after": "estate.workshop(g,bid);trades(g,bid); return g;"
+        },
+        {
+          "at": 273370,
+          "before": "const stall = makeStall();",
+          "after": "const stall = makeStall();\nmarket(stall);"
+        },
+        {
+          "at": 60145,
+          "before": "import * as THREE from \"./lib/three.module.min.js\";",
+          "after": "import * as THREE from \"./lib/three.module.min.js\";\nimport {fit, breathe, graphicsOptions} from \"./summer/presentation.js\";"
+        },
+        {
+          "at": 289543,
+          "before": "    const rig = Live3D.createLiveFarmer({skin:opt('skin')[1], hair:opt('hair')[1], hairColor:opt('hairColor')[1], shirt:opt('shirt')[1], hat:opt('hat')[1], overalls:opt('overalls')[1], overallColor:opt('overallColor')[1], boots:opt('boots')[1]});",
+          "after": "    const rig = Live3D.createLiveFarmer({skin:opt('skin')[1], hair:opt('hair')[1], hairColor:opt('hairColor')[1], shirt:opt('shirt')[1], hat:opt('hat')[1], overalls:opt('overalls')[1], overallColor:opt('overallColor')[1], boots:opt('boots')[1]});\n    fit(rig);"
+        },
+        {
+          "at": 275212,
+          "before": "visitorCard.userData.live = Live3D.replaceRig(visitorCard, visitorCard.userData.live, Live3D.createLiveVillager(VILLAGER_COAT[v.id] || 0xcc6677));",
+          "after": "visitorCard.userData.live = Live3D.replaceRig(visitorCard, visitorCard.userData.live, Live3D.createLiveVillager(VILLAGER_COAT[v.id] || 0xcc6677));\n      fit(visitorCard.userData.live);"
+        },
+        {
+          "at": 290003,
+          "before": "    rig.setWardrobe(!!wardrobeOn);",
+          "after": "    rig.setWardrobe(!!wardrobeOn);\n    if (wardrobeOn) finish(rig.card.material);"
+        },
+        {
+          "at": 324532,
+          "before": "    farmer.userData.live?.setWardrobe(true);",
+          "after": "    farmer.userData.live?.setWardrobe(true);\n    if (farmer.userData.live) finish(farmer.userData.live.card.material);"
+        },
+        {
+          "at": 297440,
+          "before": "reach:punch ? Math.sin(punch.t / .45 * Math.PI) : 0}); return 0;",
+          "after": "reach:0});\n    breathe(U.live, w.gdt || .016, G.reducedMotion(), punch ? Math.max(0, Math.sin(punch.t / .45 * Math.PI)) : 0); return 0;"
+        },
+        {
+          "at": 323389,
+          "before": "Live3D.updateLiveFarmer(U.live, 0, 0, dt, 'idle'); return;",
+          "after": "Live3D.updateLiveFarmer(U.live, 0, 0, dt, 'idle'); breathe(U.live, dt, G.reducedMotion()); return;"
+        },
+        {
+          "at": 415336,
+          "before": "if (visitorCard.userData.live) Live3D.updateLiveFarmer(visitorCard.userData.live, 0, 0, dt, 'idle');",
+          "after": "if (visitorCard.userData.live) Live3D.updateLiveFarmer(visitorCard.userData.live, 0, 0, dt, 'idle');\n    if (visitorCard.userData.live) breathe(visitorCard.userData.live, dt, G.reducedMotion());"
+        },
+        {
+          "at": 431085,
+          "before": "const fair=almanac({G,",
+          "after": "graphicsOptions(G);\nconst fair=almanac({G,"
+        },
+        {
+          "at": 431292,
+          "before": "ready:()=>!walk&&!editMode&&!wardrobeOn&&!visiting&&!animalPenEditing&&!photoMode&&!intro&&!G.panel",
+          "after": "ready:()=>!walk&&!editMode&&!wardrobeOn&&!visiting&&!animalPenEditing&&!photoMode&&!intro&&!inBarn&&!G.panel&&document.getElementById(\"authGate\").hidden"
+        }
+      ],
+      "after": "cf06161274ff80b8824c82fed6d5abb7e8dd892a"
+    },
+    "farm3d/sw.js": {
+      "before": "26222a20302394fa08179359d6b9811c5fe74ca8",
+      "hunks": [
+        {
+          "at": 140,
+          "before": "const CACHE = \"sa3d-v94\";",
+          "after": "const CACHE = \"sa3d-v95\";"
+        },
+        {
+          "at": 166,
+          "before": "const SHELL = [",
+          "after": "const SHELL = [\n  \"summer/forged.js\",\n  \"summer/mesh.js\",\n  \"summer/stock.js\",\n  \"summer/tailor.js\",\n  \"summer/surfaces.js\",\n  \"summer/estate.js\",\n  \"summer/valley.js\",\n  \"summer/light.js\",\n  \"summer/harvest.js\",\n  \"summer/orchard.js\",\n  \"summer/fairground.js\",\n  \"summer/village.js\",\n  \"summer/meadow.js\",\n  \"summer/almanac.js\",\n  \"summer/plates.js\",\n  \"summer/studio.css\",\n  \"summer/journal.css\",\n  \"summer/presentation.js\",\n  \"visual-maps/aerial_grass_rock_diff_1k.jpg\",\n  \"visual-maps/corrugated_iron_nor_gl_1k.jpg\",\n  \"visual-maps/corrugated_iron_rough_1k.jpg\",\n  \"visual-maps/forest_ground_04_diff_1k.jpg\",\n  \"visual-maps/forest_ground_04_nor_gl_1k.jpg\",\n  \"visual-maps/grass_path_2_diff_1k.jpg\",\n  \"visual-maps/grass_path_2_nor_gl_1k.jpg\",\n  \"visual-maps/rough_wood_diff_1k.jpg\",\n  \"visual-maps/rough_wood_nor_gl_1k.jpg\",\n  \"visual-maps/rough_wood_rough_1k.jpg\",\n  "
+        }
+      ],
+      "after": "76561b3d87cd455808d349fa61bb21c55864df64"
+    }
+  },
+  "assets": {
+    "farm3d/summer/mesh.js": "2c20c7ec7117c33e7623ba39212199371f273054",
+    "farm3d/summer/stock.js": "1d960e0b4fb4fd7c63492b703b09f2507413541c",
+    "farm3d/summer/tailor.js": "b871915050163ea6df6366b68fbd57eac11d096a",
+    "farm3d/summer/surfaces.js": "8ae13684f59b5e70fbd81bb674f1a46178e1ffc2",
+    "farm3d/summer/estate.js": "142a0058e1eca86e454850fc2c58fdc9856fc796",
+    "farm3d/summer/valley.js": "fb042e7c6b55b88be5655f8ebe3a4d700d75e589",
+    "farm3d/summer/light.js": "f50176f63cca3ec9161bb27c0d2e1eb7ddc5b07e",
+    "farm3d/summer/harvest.js": "31c7f893be2d789b6b01149bcca42fcfa46997c6",
+    "farm3d/summer/orchard.js": "91d2a21409732e44917ae648e6194439d62c9e1a",
+    "farm3d/summer/fairground.js": "89e6a70f066916486658850663e3d3a67b0cc278",
+    "farm3d/summer/village.js": "033352f454315ecd42769b43f087d11989732c04",
+    "farm3d/summer/meadow.js": "79446d030bd876560a100b9c13197ebb82aa6feb",
+    "farm3d/summer/almanac.js": "1ebf29c64313dcd2d624e29d8c77f5016ebcdc45",
+    "farm3d/summer/plates.js": "3564709bca40ab4da2a3cf5616bb984fcdb80261",
+    "farm3d/summer/studio.css": "8c16a76e2075917b82d01a938832ca7db7b63f20",
+    "farm3d/summer/journal.css": "d441e60d0b4742a4a8eabe2a1867f5f61f135bcb",
+    "farm3d/summer/presentation.js": "8278657d024f6a98de4cbc67914bb1d40dcaef6c",
+    "farm3d/summer/forged.js": "eac611075f7bf8dce792dc757fca7035136d0eb8",
+    "farm3d/visual-maps/aerial_grass_rock_diff_1k.jpg": "c158705edf6966ff257d7442fb44a16cf8767f60",
+    "farm3d/visual-maps/corrugated_iron_nor_gl_1k.jpg": "6d96be18e7a8ab34fc4efe5bda875db189c3a105",
+    "farm3d/visual-maps/corrugated_iron_rough_1k.jpg": "2db6beaf9d0abfeaa4d6859c59d75c119c40ddd3",
+    "farm3d/visual-maps/forest_ground_04_diff_1k.jpg": "eb58fbc9865eb16876e41e4912350fe90aed1fbb",
+    "farm3d/visual-maps/forest_ground_04_nor_gl_1k.jpg": "440bd7b41d02aa6c64d2ba93b0f64fac0083062e",
+    "farm3d/visual-maps/grass_path_2_diff_1k.jpg": "d28e53493f955bfc1ef6c270aa76a176339c2080",
+    "farm3d/visual-maps/grass_path_2_nor_gl_1k.jpg": "c1f49fca53622c5a98b1d01b20f90cdefef7545e",
+    "farm3d/visual-maps/license.json": "a8507ec1507d4245c9e030149913d71eda015a6a",
+    "farm3d/visual-maps/rough_wood_diff_1k.jpg": "b79e3380f840a46446b6f82d1c7b3694d890cd25",
+    "farm3d/visual-maps/rough_wood_nor_gl_1k.jpg": "0557b7e56656e059cdb3a7a48092fb54474807a2",
+    "farm3d/visual-maps/rough_wood_rough_1k.jpg": "fc630482df8ccddd366318e8bcb2023ea2e533dd"
+  }
+}
