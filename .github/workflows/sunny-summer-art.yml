@@ -1,0 +1,75 @@
+name: Summer Fair art preparation
+on:
+  push:
+    branches: [codex/summer-fair-v95-art]
+    paths: ['.github/workflows/sunny-summer-art.yml']
+permissions:
+  contents: read
+jobs:
+  materials:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /farm3d/tools/visual-studio/
+            /farm3d/tests/helpers/ci-isolated-runner.cjs
+            /farm3d/sw.js
+            /farm3d/index.html
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Check public static baseline without running the game
+        run: |
+          for f in sw.js index.html; do
+            curl -fsSL --max-time 30 --retry 2 "https://pederaus9-ux.github.io/Bugsy/farm3d/$f" -o "$RUNNER_TEMP/served-$f"
+            cmp "$RUNNER_TEMP/served-$f" "farm3d/$f"
+          done
+          grep '^const CACHE =' "$RUNNER_TEMP/served-sw.js"
+      - name: Bake licensed maps and custom door furniture
+        run: |
+          node farm3d/tools/visual-studio/maps.cjs
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends blender
+          runner=farm3d/tests/helpers/ci-isolated-runner.cjs
+          echo "cdb1d4ad2da88964c10053ce34bfd3e269cb929fecb7e4d6314a864154c9656a  $runner" | sha256sum -c -
+          node "$runner" --receipt "$RUNNER_TEMP/blender.json" --timeout-ms 180000 -- blender -b --factory-startup --python-exit-code 1 -P farm3d/tools/visual-studio/joinery.py
+          node -e 'const fs=require("node:fs"),b=JSON.parse(fs.readFileSync("hardware.json"));if(!Array.isArray(b)||b.length<2)throw Error("Missing door hardware");fs.writeFileSync("forged.js","export const hardware="+JSON.stringify(b)+";")'
+          sha256sum visual-maps/* forged.js
+      - uses: actions/upload-artifact@v5
+        with:
+          name: verified-summer-materials
+          path: |
+            visual-maps/
+            forged.js
+          retention-days: 14
+  record:
+    if: github.ref == 'refs/heads/codex/summer-fair-v95-art'
+    needs: materials
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /farm3d/visual-maps/
+            /farm3d/forged.js
+      - uses: actions/download-artifact@v5
+        with:
+          name: verified-summer-materials
+          path: farm3d/
+      - name: Save only generated art on the preparation branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- farm3d/visual-maps/*.jpg farm3d/visual-maps/license.json farm3d/forged.js
+          test "$(git diff --staged --name-only | wc -l)" = 12
+          git diff --staged --stat
+          git commit -m 'Record approved Summer Fair texture scans, licenses and bevelled door hardware'
+          git push origin HEAD:refs/heads/codex/summer-fair-v95-art
