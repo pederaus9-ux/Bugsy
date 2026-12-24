@@ -74,6 +74,12 @@ let h;
     }),[9413,27,9,'Crocus',2]);
     await checkFarm();
     report(6);
+    await p.waitForFunction(()=>__dbg.animals.filter(a=>a.kind==='chicken' && a.rig3d?.card.geometry.getAttribute('surface')).length===2,null,{timeout:60000});
+    const targets=await p.evaluate(()=>['almanacLaunch','fairPin'].map(id=>{
+      const rect=document.getElementById(id).getBoundingClientRect();
+      return Math.min(rect.height,rect.width);
+    }));
+    assert(targets.every(px=>px>=44));
     await p.locator('#almanacLaunch').tap();
     await p.locator('[data-fair="tab-tour"]').tap();
     await p.locator('[data-fair="east"]').tap();
