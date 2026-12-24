@@ -1,0 +1,62 @@
+name: Inspect v95 six-species browser captures on the merged tree
+on:
+  push:
+    branches: [codex/summer-fair-inspection]
+    paths: ['.github/workflows/merged-animals-verification.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [0]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: a9af1ae1eca11a92a43e7a27e0aab3f5d0b09f09
+          fetch-depth: 1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - working-directory: farm3d/tests
+        run: npm ci --ignore-scripts --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Run original probes against synthetic guests
+        working-directory: farm3d/tests
+        run: |
+          echo 'cdb1d4ad2da88964c10053ce34bfd3e269cb929fecb7e4d6314a864154c9656a  helpers/ci-isolated-runner.cjs' | sha256sum -c -
+          test "$(git rev-parse HEAD)" = "a9af1ae1eca11a92a43e7a27e0aab3f5d0b09f09"
+          cat <<'PROBE' > summer-phase.cjs
+          // Generic public test positions only. Source text, runtime messages, traces
+          // and page data stay inside the existing isolated command.
+          const fs=require('node:fs'),{spawnSync}=require('node:child_process');
+          const suites=[['animal-visual.browser.cjs','sheep-baseline.browser.cjs','dog-baseline.browser.cjs','cat-baseline.browser.cjs','chicken-baseline.browser.cjs']];
+          const job=+process.argv[2],out=[];
+          function save(){fs.writeFileSync('summer-phase.json',JSON.stringify(out))}
+          for(const [n,f]of suites[job].entries()){
+           const row=[n,0,0,0];out.push(row);save();
+           const r=spawnSync(process.execPath,[...(f==='regression.browser.cjs'?['--experimental-vm-modules']:[]),f],{encoding:'utf8',timeout:1080000,maxBuffer:16*1024*1024});
+           row[1]=r.status===0?1:2;
+           row[2]=Math.min(1000,(r.stdout?.match(/^PASS/gm)||[]).length);
+           if(r.status!==0){
+             const line=Number(r.stderr?.split(f+':')[1]?.match(/^\d+/)?.[0]||0);
+             if(line<=fs.readFileSync(f,'utf8').split('\n').length)row[3]=line;
+             const classes=[/EPIPE/i,/ECONNRESET/i,/ERR_STREAM|socket hang up/i,/ERR_HTTP/i,/ENOTFOUND|EAI_AGAIN/i,/ERR_UNHANDLED_REJECTION/i,/unhandled.*error.*event/i,/TimeoutError/i,/timed? ?out|timeout \d+/i,/closed|crashed/i,/AssertionError/i,/TypeError/i,/ReferenceError/i,/SyntaxError/i,/no space|out of memory/i,/ECONN|ETIMEDOUT/i,/Error:/i];row[2]+=100*(1+classes.findIndex(e=>e.test(r.stderr)));
+             process.exitCode=1;
+           }
+           save();
+          }
+          PROBE
+          node helpers/ci-isolated-runner.cjs --receipt "$RUNNER_TEMP/receipt.json" --timeout-ms 1200000 -- node summer-phase.cjs ${{matrix.suite}}
+      - name: Show fixed public test positions
+        if: always()
+        run: |
+          node - <<'JS'
+          const s=require('node:fs').readFileSync('farm3d/tests/summer-phase.json','utf8');
+          if(s.length>512)throw Error('size');
+          const a=JSON.parse(s);if(!Array.isArray(a)||a.length>8||a.some(r=>!Array.isArray(r)||r.length!==4||r.some(n=>!Number.isInteger(n)||n<0||n>2000)))throw Error('invalid');
+          console.log('PROBE POSITIONS',JSON.stringify(a));
+          JS
