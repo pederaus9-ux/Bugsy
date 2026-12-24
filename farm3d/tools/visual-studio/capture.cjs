@@ -1,0 +1,125 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const {chromium}=require('../../tests/node_modules/playwright');
+const {build}=require('./build.cjs');
+const dir=path.resolve('visual-evidence');
+fs.mkdirSync(dir,{recursive:true});
+const report={stage:'build',errors:0};
+function record(stage,add={}) {
+  Object.assign(report,{stage},add);
+  fs.writeFileSync(path.join(dir,'metrics.json'),JSON.stringify(report,null,2));
+}
+const type={'.js':'text/javascript','.html':'text/html','.css':'text/css','.jpg':'image/jpeg','.webp':'image/webp','.glb':'model/gltf-binary','.png':'image/png','.webmanifest':'application/manifest+json'};
+function serve(folder) {
+  return http.createServer((req,res)=>{
+    try {
+      const p=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+      const file=path.resolve(folder,p==='/'?'index.html':'.'+p);
+      if(!file.startsWith(folder+path.sep)||!fs.statSync(file).isFile())throw Error();
+      res.writeHead(200,{'Content-Type':type[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});
+      fs.createReadStream(file).pipe(res);
+    } catch {res.writeHead(404);res.end();}
+  });
+}
+async function run(variant){
+  const folder=build(variant,true),server=serve(folder);
+  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
+  const url='http://127.0.0.1:'+server.address().port+'/';
+  const name=k=>path.join(dir,variant+'-'+k);
+  record(variant+'-launch');
+  let browser;
+  try {
+    browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+    const context=await browser.newContext({viewport:{width:960,height:540},timezoneId:'America/Chicago'});
+    const page=await context.newPage();
+    page.setDefaultTimeout(120000);
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.name));
+    page.on('console',m=>{if(m.type()==='error' && /Shader Error|VALIDATE_STATUS|GL_INVALID/.test(m.text())){
+      errors.push('Shader');report.shader=Array.from(m.text().matchAll(/ERROR: \d+:(\d+):/g),m=>+m[1]).slice(0,8);
+    }});
+    await page.addInitScript(()=>{
+      let n=14271;
+      Math.random=()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296);
+      Date.now=()=>1801324800000;
+    });
+    record(variant+'-boot');
+    await page.goto(url+'?shot&debug&testfarm&artHands&theme=&season=summer&weather=clear&preset=noon&sim=0');
+    await page.waitForFunction(()=>window.__done&&window.__proof?.rig()==='ready');
+    record(variant+'-ready',{errors:errors.length});
+    await page.evaluate(()=>{document.getElementById('loading')?.remove();window.__proof.setQuality('high')});
+    const capture=async(k,args=null)=>{
+      record(variant+'-'+k,{errors:errors.length});
+      const data=await page.evaluate(({k,args})=>{
+        const d=window.__dbg,proof=window.__proof,{renderer,scene,camera}=d;
+        if(args?.preset){d.G.THEME.season=args.season;d.setPreset(args.preset)}
+        if(args?.pos){camera.position.fromArray(args.pos);camera.lookAt(...args.at)}
+        if(args?.actor){
+          const a=d.animals.find(o=>o.kind===k),p=a?a.g.position:k==='field'?d.plots[0].g.position:proof.farmer.position;
+          const h=a?a.S.h:k==='field'?2.8:1.9;
+          camera.position.set(p.x+h*.94,p.y+h*.78,p.z+h*1.95);camera.lookAt(p.x,p.y+h*.52,p.z);
+        }
+        if(k==='third'||k==='hands'){
+          if(d.walk)proof.setWalk(false);
+          proof.setWalk(true,new proof.THREE.Vector2(-1.5,13),k==='hands');
+          d.walk.yaw=0;
+          proof.placeWalkCamera();proof.updateHands(0,2,1);
+          if(k==='hands'&&!proof.skin())throw Error('Authored hands missing');
+        }
+        proof.refresh();scene.updateMatrixWorld(true);
+        proof.composer.render(0);
+        return renderer.domElement.toDataURL('image/jpeg',.94).split(',')[1];
+      },{k,args});
+      fs.writeFileSync(name(k+'.jpg'),Buffer.from(data,'base64'));
+      if(k==='overview')await page.screenshot({path:name('ui.png')});
+    };
+    await capture('overview');
+    record(variant+'-profile');
+    const result=await page.evaluate(async()=>{
+      const {renderer,scene}=window.__dbg,{composer,refresh}=window.__proof;
+      const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');
+      const buf=new Uint8Array(4),samples=[];
+      renderer.info.autoReset=false;
+      for(let i=0;i<10;i++){
+        await new Promise(requestAnimationFrame);
+        renderer.info.reset();
+        const start=performance.now();
+        refresh();scene.updateMatrixWorld(true);composer.render(.016);
+        gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,buf);
+        if(i>=2)samples.push(+(performance.now()-start).toFixed(1));
+      }
+      const {calls,triangles}=renderer.info.render;
+      renderer.info.autoReset=true;
+      return {backend:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL).includes('SwiftShader')?'SwiftShader':'other',calls,triangles,samples};
+    });
+    record(variant+'-profiled',{[variant]:result});
+    await capture('barn',{pos:[6,3.9,16],at:[0,3.3,1]});
+    for(const k of ['field','farmer','cow','horse','sheep','chicken','dog','cat'])await capture(k,{actor:true});
+    for(const [season,preset] of [['spring','morning'],['autumn','golden'],['summer','rain'],['winter','snow'],['summer','night'],['summer','noon']]){
+      await capture(preset,{season,preset,pos:[9,5.5,22],at:[0,2,0]});
+    }
+    await capture('third');await capture('hands');
+    const labels='overview barn field farmer cow horse sheep chicken dog cat third hands morning golden rain snow night noon'.split(' ');
+    for(let i=0;i<3;i++){
+      const jpg=await page.evaluate(async images=>{
+        const canvas=document.createElement('canvas');canvas.width=864;canvas.height=729;
+        const ctx=canvas.getContext('2d');
+        for(const [i,data] of images.entries()){
+          const img=new Image();img.src='data:image/jpeg;base64,'+data;await img.decode();
+          ctx.drawImage(img,i%2*432,Math.floor(i/2)*243,432,243);
+        }
+        return canvas.toDataURL('image/jpeg',.74).split(',')[1];
+      },labels.slice(i*6,i*6+6).map(k=>fs.readFileSync(name(k+'.jpg')).toString('base64')));
+      fs.writeFileSync(name('sheet'+i+'.jpg'),Buffer.from(jpg,'base64'));
+    }
+    if(errors.length){record(variant+'-render-errors',{errors:errors.length});throw Error('Render error')}
+    await page.close();
+  }finally{await browser?.close();server.close()}
+}
+(async()=>{
+  for(const version of process.argv.slice(2))await run(version);
+  record('done');
+})().catch(e=>{
+  record(report.stage,{failure:['TypeError','ReferenceError','SyntaxError','TimeoutError'].includes(e.name)?e.name:'Error',line:+(e.stack.match(/capture\.cjs:(\d+)/)?.[1]||0)});
+  process.exitCode=1;
+});
