@@ -1,4 +1,4 @@
-const {chromium}=require('../../tests/node_modules/playwright'), fs=require('node:fs'), path=require('node:path');
+const {chromium}=require('../tests/node_modules/playwright'), fs=require('node:fs'), path=require('node:path');
 const report={stage:'launch',errors:0,external:0,policy:0};
 function step(stage){
  report.stage=stage;fs.writeFileSync('tap-result.json',JSON.stringify(report));
