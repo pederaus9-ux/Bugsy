@@ -5,7 +5,9 @@ const V=T.Vector3, tau=Math.PI*2;
 export function sculpt(card) {
   const bones=card.skeleton.bones, ids=new Map(bones.map((b,i)=>[b.name,i]));
   const rest=card.skeleton.boneInverses.map(m=>new V().setFromMatrixPosition(m.clone().invert()));
-  const preserved=[];
+  const preserved=[],lids=[];
+  let lid=null;
+  const eyelid=level=>{lid=level};
   const xyz=[],rgb=[],skin=[],weights=[],faces=[],finish=[],breath=[];
   const tmp=new T.Color();
   function origin(name){
@@ -14,7 +16,7 @@ export function sculpt(card) {
   function point(bone,x,y,z,col,surface,amount=0){
     const id=ids.get(bone),p=rest[id];
     xyz.push(p.x+x,p.y+y,p.z+z);tmp.set(col);rgb.push(tmp.r,tmp.g,tmp.b);
-    skin.push(id,0,0,0);weights.push(1,0,0,0);finish.push(surface);breath.push(amount);
+    skin.push(id,0,0,0);weights.push(1,0,0,0);finish.push(surface);breath.push(amount);lids.push(lid===null?0:(y-lid));
   }
   // Sections [axis, lateral offset, vertical/depth offset, width, thickness].
   // Cubic interpolation keeps the contour tangent continuous at each section.
@@ -28,7 +30,7 @@ export function sculpt(card) {
       });
       for(let i=0;i<n;i++){
         const t=i*tau/n,l=x+Math.max(.00005,w)*Math.cos(t),r=y+Math.max(.00005,h)*Math.sin(t);
-        const v=axis==='y'?[l,a,-r]:[l,r,a];
+        const v=axis==='y'?[l,a,2*y-r]:[l,r,a];
         if(shape)shape(v,t,j/slices);
         point(bone,...v,typeof col==='function'?col(...v,t):col,surface,bone==='body'&&axis==='z'?Math.sin(j/slices*Math.PI):0);
         if(j===0)continue;
@@ -76,7 +78,7 @@ export function sculpt(card) {
         const c=new T.Color().fromBufferAttribute(a.color,j),b=bones[a.skinIndex.getX(j)].name;
         const s=warp?warp(v,c,b,j):1;
         xyz.push(v.x,v.y,v.z);rgb.push(c.r,c.g,c.b);
-        finish.push(s);breath.push(0);
+        finish.push(s);breath.push(0);lids.push(0);
         for(let k=0;k<4;k++){skin.push(a.skinIndex.getComponent(j,k));weights.push(a.skinWeight.getComponent(j,k))}
       }
       faces.push(lut.get(j));
@@ -84,7 +86,7 @@ export function sculpt(card) {
   }
   function bake(){
     const g=new T.BufferGeometry();
-    for(const [name,a,n] of [['position',xyz,3],['color',rgb,3],['skinWeight',weights,4],['surface',finish,1],['inhale',breath,1]]){
+    for(const [name,a,n] of [['position',xyz,3],['color',rgb,3],['skinWeight',weights,4],['surface',finish,1],['inhale',breath,1],['lid',lids,1]]){
       g.setAttribute(name,new T.Float32BufferAttribute(a,n));
     }
     g.setAttribute('skinIndex',new T.Uint16BufferAttribute(skin,4));
@@ -92,5 +94,5 @@ export function sculpt(card) {
     for(const [i,v] of preserved)g.attributes.normal.setXYZ(i,v.x,v.y,v.z);
     return g;
   }
-  return {loft,lens,line,copy,bake,origin};
+  return {loft,lens,line,copy,bake,origin,eyelid};
 }

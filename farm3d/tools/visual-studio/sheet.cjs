@@ -3,7 +3,6 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const dest=path.resolve('visual-evidence');
-const listed='overview barn field farmer cow horse sheep chicken dog cat third hands morning golden rain snow night noon'.split(' ');
 const read=f=>fs.readFileSync(path.join(dest,f));
 if(fs.existsSync(path.join(dest,'metrics.json'))){
   const s=read('metrics.json').toString();

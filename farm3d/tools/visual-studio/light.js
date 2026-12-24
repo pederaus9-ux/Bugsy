@@ -127,8 +127,8 @@ export function daylight(o){
       sun.shadow.normalBias=.014;
     }else sun.shadow.normalBias=.028;
     if(max||eco||q==='auto'||balanced)tiltH.enabled=tiltV.enabled=false;
-    if(eco){bloom.enabled=false;setShadow(1024)}
-    for(const tile of tiles)tile.count=Math.floor(tile.instanceMatrix.count*(eco?.28:balanced?.6:1));
+    if(eco||balanced||(q==='auto'&&o.phone)){bloom.enabled=false;setShadow(1024)}
+    for(const tile of tiles)tile.count=Math.floor(tile.instanceMatrix.count*(eco?.25:balanced?.55:q==='auto'&&o.phone?.6:1));
   }
   return {configure,emit:(p,h)=>{if(!G.reducedMotion())dust.emit(p,h)},
     update(dt,t){

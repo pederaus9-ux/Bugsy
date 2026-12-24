@@ -12,10 +12,10 @@ export function finish(mat,hands=0) {
     old.call(this,sh,renderer);
     sh.uniforms.stTime=motion;sh.uniforms.stFine=detail;
     const common='varying vec3 stLocal; varying float stType; uniform float stTime; uniform float stFine;\n';
-    sh.vertexShader=common+(hands?'':'attribute float surface; attribute float inhale;\n')+sh.vertexShader;
+    sh.vertexShader=common+(hands?'':'attribute float surface; attribute float inhale; attribute float lid;\n')+sh.vertexShader;
     sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       stLocal=position; stType=${hands?hands+'.0':'surface'};
-      ${hands?'':'transformed.x+=position.x*.012*inhale*sin(stTime*2.42+modelMatrix[3].x);'}`);
+      ${hands?'':'float pulse=fract(stTime*.219+.27); transformed.y-=lid*.93*(1.-smoothstep(.003,.024,abs(pulse-.5)));transformed.x+=position.x*.012*inhale*sin(stTime*2.42+modelMatrix[3].x);'}`);
     sh.fragmentShader=(hands?'varying vec3 stLocal; varying float stType;\n':common)+`
       float sHash(vec2 q){
         vec3 p=fract(q.xyx*.1031);
@@ -45,16 +45,16 @@ export function finish(mat,hands=0) {
           tint*=.97+.54*(curl-.5)+.21*(tuft-.5);
         }
         if(stType>2.5){
-          float band=sin(stLocal.z*118.+1.34*sin(stLocal.y*24.)+fleck*2.);
-          tint=mix(tint*vec3(1.14,1.04,.9),tint*.30,smoothstep(.28,.94,band));
+          float band=sin(stLocal.z*99.+1.04*sin(stLocal.y*24.)+fleck*1.5+1.9*sin(11.*stLocal.x+stLocal.y*13.));
+          tint=mix(tint*vec3(1.14,1.04,.9),tint*.32,smoothstep(.48,.97,band)*smoothstep(.07,.32,stLocal.y));
         }
       }else if(stType>4.5&&stType<5.5){
         vec2 p=q*vec2(34.,51.);
         p.x+=.5*mod(floor(p.y),2.);
         float scallop=fract(p.y)+pow(fract(p.x)-.5,2.);
-        tint*=.85+.17*smoothstep(.1,.84,scallop)-.22*smoothstep(.89,1.,scallop)+.07*sin(1710.*q.x)*closeup;
+        tint*=.79+.18*smoothstep(.1,.84,scallop)-.12*smoothstep(.89,1.,scallop)+.18*sField(q*82.)+.13*sin(1230.*q.x+8.*scallop)*closeup;
       }else if(stType>5.5&&stType<6.5){
-        tint*=vec3(1.,.93,.90)*(.99+.11*closeup*(sField(q*242.)-.5));
+        tint*=vec3(1.,.81,.71)*(.96+.11*closeup*(sField(q*242.)-.5));
       }else if(stType>6.5){
         vec2 p=vec2(stLocal.x+stLocal.z*.57,stLocal.y+stLocal.z*.15);
         tint*=.89+closeup*twill(p*248.);

@@ -129,6 +129,12 @@ async function run(variant){
     if(variant==='after'){
       await page.evaluate(()=>{__dbg.G.PREFS.quality='maximum'; window.__proof.setQuality('maximum')});
       await capture('maximum');record('maximum',{maximum:await bench()});
+      for(const mode of ['battery','balanced']){
+        await page.evaluate(m=>{__dbg.G.PREFS.quality=m;__proof.setQuality(m)},mode);
+        await capture(mode);
+        record(mode,{[mode]:await bench()});
+      }
+      await page.evaluate(()=>{__dbg.G.PREFS.quality='maximum';__proof.setQuality('maximum')});
     }
     await capture('wide',{pos:[-16,8.6,24],at:[-3,2,4]});
     await capture('barn',{pos:[3.2,4.8,19.5],at:[0,4.2,3.7]});

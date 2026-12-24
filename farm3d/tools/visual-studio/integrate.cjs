@@ -22,6 +22,17 @@ module.exports=({html,game,sw,once,out,ns})=>{
   before('bootStep("drawing the first picture");',
     'const studio={update(dt,t){motion.value=G.reducedMotion()?0:t;}};');
   before('if (perf) perf.render(); else composer.render();','studio.update(dt,t);');
+  edit('farmer3d.js',s=>once(s,"if(act==='interact') {",`const breath=motion?.reducedMotion?0:Math.sin(s.time*2.23)*(1-amount);
+  r.torso.rotation.x+=.008*breath;
+  r.torso.rotation.z=.027*Math.cos(s.phase*2*Math.PI)*amount;
+  r.neck.rotation.x=.017*breath;
+  r.neck.rotation.z=-r.torso.rotation.z*.85;
+  for(let i=0;i<2;i++){
+    r.elbows[i].rotation.x-=.11*(1-amount);
+    r.arms[i].rotation.z+=(i?1:-1)*(.038+.017*breath);
+  }
+  s.reachBlend=(s.reachBlend||0)+((act==='interact'?1:0)-(s.reachBlend||0))*(1-Math.exp(-dt*22));
+  if(act==='interact'||s.reachBlend>.01) {`).replace('const reach=clamp(motion?.reach??1,0,1);','const reach=s.reachBlend*clamp(motion?.reach??1,0,1);'));
   files.push('estate.js');
   const baked=JSON.parse(fs.readFileSync('hardware.json','utf8'));
   fs.writeFileSync(path.join(out,'forged.js'),'export const hardware='+JSON.stringify(baked)+';');

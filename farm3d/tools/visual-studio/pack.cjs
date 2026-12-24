@@ -52,7 +52,7 @@ function pack(variant){
     });
   const intro='<script>globalThis.reviewMedia={};for(const [key,[type,raw]] of Object.entries('+JSON.stringify(media)+')){const bytes=Uint8Array.from(atob(raw),c=>c.charCodeAt(0));globalThis.reviewMedia[key]=URL.createObjectURL(new Blob([bytes],{type}));}</script>';
   html=html.replace("connect-src 'self';","connect-src blob:;").replace("script-src 'self' 'unsafe-inline'","script-src 'unsafe-inline' blob:")
-    .replace("style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:","style-src 'unsafe-inline'; font-src data:")
+    .replace("style-src 'self' 'unsafe-inline'; font-src 'self' data:","style-src 'unsafe-inline'; font-src data:")
     .replace('</head>',()=>intro+'</head>');
   if(!html.includes('globalThis.reviewMedia.hands')||html.includes('firebaseapp.com')||html.includes('discord.com/api/webhooks'))throw Error('Review boundary');
   const output=path.resolve('portable');

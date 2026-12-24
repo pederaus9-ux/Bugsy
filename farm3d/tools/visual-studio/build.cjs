@@ -21,9 +21,12 @@ function build(variant, probe=false) {
   // Scope ALL storage, including preferences and restore journals. No live origin.
   const ns='sunny-studio-'+variant+'-';
   html=once(html,'<style>body.pen-editing #previewNotice', '<style>#previewNotice{display:none!important}body.pen-editing #previewNotice');
-  html=html.replace(/<link[^>]+fonts\.google[^>]+>/g,'');
-  const guard = '<script>if(!["127.0.0.1","localhost","[::1]"].includes(location.hostname) && location.protocol!=="file:") throw Error("Local preview only");</script>';
-  html=once(html,'</head>',guard+'\n</head>');
+  html=html.replace(" https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:", "; font-src 'self' data:").replace(/<link[^>]+fonts\.google[^>]+>/g,'');
+  const local='["127.0.0.1","localhost","[::1]"].includes(location.hostname)';
+  const stop='if(!('+local+') && location.protocol!=="file:")throw Error("Local preview only");';
+  html=once(html,'import * as THREE from "./lib/three.module.min.js";',stop+'\nimport * as THREE from "./lib/three.module.min.js";');
+  html=once(html,'<head>','<head><script>if(!('+local+')&&location.protocol!=="file:")document.write(\'<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;">\');</script>');
+  sw='if(!('+local+'))throw Error("Loopback only");\n'+sw;
   html=once(html,'// The disposable preview does not install a persistent service worker.',
     'if ("serviceWorker" in navigator && !qs.has("shot") && location.protocol!=="file:") navigator.serviceWorker.register("./sw.js");');
   // Use a private cache family. Never remove another worker’s caches.

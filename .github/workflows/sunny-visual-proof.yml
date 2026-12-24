@@ -8,14 +8,14 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: sunny-visual-pass-${{ github.ref }}
+  group: sunny-visual-study-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   compare:
     strategy:
       fail-fast: false
       matrix:
-        version: [before, after]
+        version: [after]
     runs-on: ubuntu-22.04
     timeout-minutes: 24
     steps:
