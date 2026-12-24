@@ -10,8 +10,8 @@ const checkpoint=(stage,extra={})=>{
   Object.assign(result,{stage},extra);
   fs.writeFileSync(path.join(out,'journey.json'),JSON.stringify(result));
 };
-async function mobile(browser,url,portable){
-  const label=portable?'portable':'worker';
+async function mobile(browser,url,label,replaceWorker){
+  const portable=label==='portable';
   const context=await browser.newContext({isMobile:true,hasTouch:true,deviceScaleFactor:1,
     screen:{width:740,height:360},viewport:{width:740,height:360}});
   const page=await context.newPage();
@@ -55,7 +55,7 @@ async function mobile(browser,url,portable){
     }
     return data;
   });
-  if(!portable)result.autoOverhead=await samples();
+  if(label==='worker')result.autoOverhead=await samples();
   const tap=async selector=>{
     const b=await page.locator(selector).boundingBox();assert(b&&b.width>0&&b.x>=0&&b.x+b.width<=741);
     await page.locator(selector).tap({timeout:30000});
@@ -73,7 +73,14 @@ async function mobile(browser,url,portable){
   });
   assert(rig>0);
   await capture('first');
-  if(!portable)result.autoFirst=await samples();
+  // Pose changes use the loaded GLB, including its skinned finger chains.
+  const sampleHand=()=>page.evaluate(()=>{
+    const rig=__dbg.camera.getObjectByName('Authored first-person hands');
+    rig.updateMatrixWorld(true);
+    return rig.matrixWorld.toArray().map(x=>Math.round(x*1e5));
+  });
+  const pose=await sampleHand();
+  if(label==='worker')result.autoFirst=await samples();
   const moved=await page.evaluate(async()=>{
     const a=__dbg.walk.pos.clone();
     const emit=t=>window.dispatchEvent(new KeyboardEvent(t,{code:'KeyW',key:'w',bubbles:true}));
@@ -83,6 +90,8 @@ async function mobile(browser,url,portable){
   });
   checkpoint(label+'-movement',{[label+'Authored']:rig,[label+'MovedMm']:Math.round(moved*1000)});
   assert(moved>.001);
+  assert.notDeepEqual(await sampleHand(),pose);
+  await capture('stride');
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>!__dbg.walk);
   checkpoint(label+'-save');
@@ -95,6 +104,23 @@ async function mobile(browser,url,portable){
   if(!portable){
     checkpoint('precache');
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+    if(replaceWorker){
+      checkpoint('update-ready');
+      assert(await page.evaluate(()=>caches.has('sunny-studio-after-initial')));
+      replaceWorker();
+      checkpoint('update-install');
+      await page.evaluate(async()=>{
+        const sw=navigator.serviceWorker;
+        const prior=sw.controller;
+        const reg=await sw.ready;
+        window.updatedWorker=false;
+        sw.addEventListener('controllerchange',()=>{window.updatedWorker=!!sw.controller&&prior!==sw.controller;},{once:true});
+        await reg.update();
+      });
+      await page.waitForFunction(()=>window.updatedWorker);
+      assert.equal(await page.evaluate(()=>caches.has('sunny-studio-after-initial')),false);
+      checkpoint('update-installed',{workerChanged:true});
+    }
     assert(await page.evaluate(async()=>{
       const c=await caches.open('sunny-studio-after-v94');
       return (await Promise.all(['index.html','assets/hands/hands-candidate.glb?v=2','visual-maps/rough_wood_diff_1k.jpg','surfaces.js','forged.js'].map(k=>c.match(k)))).every(r=>r?.ok);
@@ -110,23 +136,54 @@ async function mobile(browser,url,portable){
   });
   assert.deepEqual(restored,saved);
   await capture('offline');
-  assert.equal(result.external,0);assert.equal(result.errors,0);
+  if(portable){
+    checkpoint('portable-settings');
+    await tap('#preview-tools-launch');
+    await tap('#preview-tools-menu [data-p="settings"]');
+    const choice='[data-act="quality"][data-k="maximum"]';
+    await tap(choice);
+    await page.waitForFunction(()=>__dbg.G.PREFS.quality==='maximum');
+    assert.equal(await page.locator(choice).getAttribute('aria-pressed'),'true');
+    await capture('graphics');
+    await tap('[data-act="quality"][data-k="auto"]');
+    await page.waitForFunction(()=>__dbg.G.PREFS.quality==='auto');
+    result.changedPreset=true;
+  }
+  assert.equal(result.external,0);assert.equal(result.errors,0);assert.equal(result.blocked,0);
   checkpoint(label+'-pass',{[label+'Reload']:true});
   await context.close();
 }
 async function main(){
-  checkpoint('pack');
-  const folder=pack('after');
+  const mode=process.argv[2];
+  assert(['portable','worker','update'].includes(mode));
   checkpoint('launch');
   const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
   try{
-    await mobile(browser,pathToFileURL(path.join(folder,'Sunny-Acres-after.html')).href,true);
-    fs.renameSync('visual-output/after','visual-output/packed-source');
-    checkpoint('build-worker');
-    const server=serve(build('after'));
-    await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
-    try{await mobile(browser,'http://127.0.0.1:'+server.address().port+'/',false)}
-    finally{server.close()}
+    if(mode==='portable'){
+      const folder=pack('after');
+      await mobile(browser,pathToFileURL(path.join(folder,'Sunny-Acres-after.html')).href,mode);
+    }else{
+      const candidate=build('after');
+      let root=candidate,upgrade;
+      if(mode==='update'){
+        root=build('before');
+        // Both synthetic installs share a dedicated disposable namespace.
+        // Only their private cache names differ. No real release number.
+        for(const f of fs.readdirSync(root).filter(n=>n.endsWith('.js')||n==='index.html')){
+          const p=path.join(root,f);
+          const body=fs.readFileSync(p,'utf8').replaceAll('sunny-studio-before-','sunny-studio-after-');
+          fs.writeFileSync(p,f==='sw.js'?body.replace('sunny-studio-after-v94','sunny-studio-after-initial'):body);
+        }
+        upgrade=()=>{
+          fs.renameSync(root,root+'-original');
+          fs.renameSync(candidate,root);
+        };
+      }
+      const server=serve(root);
+      await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
+      try{await mobile(browser,'http://127.0.0.1:'+server.address().port+'/',mode,upgrade)}
+      finally{server.close()}
+    }
     checkpoint('passed');
   }finally{await browser.close()}
 }
