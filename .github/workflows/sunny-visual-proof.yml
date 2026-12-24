@@ -31,13 +31,11 @@ jobs:
           node-version: '22'
       - run: npm ci --ignore-scripts && npx playwright install --with-deps chromium
         working-directory: farm3d/tests
-      - name: Prepare licensed scan data for inspection
-        run: node farm3d/tools/visual-studio/maps.cjs
       - name: Capture synthetic farms with no external network
         run: |
           runner=farm3d/tests/helpers/ci-isolated-runner.cjs
           echo "cdb1d4ad2da88964c10053ce34bfd3e269cb929fecb7e4d6314a864154c9656a  $runner" | sha256sum -c -
-          node "$runner" --receipt "$RUNNER_TEMP/visual.json" --timeout-ms 1200000 -- node farm3d/tools/visual-studio/capture.cjs before
+          node "$runner" --receipt "$RUNNER_TEMP/visual.json" --timeout-ms 1200000 -- node farm3d/tools/visual-studio/capture.cjs after
       - name: Show contact sheets and renderer timings
         if: always()
         run: node farm3d/tools/visual-studio/sheet.cjs
@@ -49,5 +47,4 @@ jobs:
             visual-evidence/*.png
             visual-evidence/*.jpg
             visual-evidence/metrics.json
-            visual-maps/license.json
           retention-days: 30

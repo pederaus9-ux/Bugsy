@@ -34,7 +34,12 @@ async function run(variant){
     const page=await context.newPage();
     page.setDefaultTimeout(120000);
     const errors=[];
-    page.on('pageerror',e=>errors.push(e.name));
+    page.on('pageerror',e=>{
+      errors.push(e.name);page.evaluate(()=>{window.__failedShot=true}).catch(()=>{});
+      record(report.stage,{errors:errors.length,
+        fault:['ReferenceError','SyntaxError','TypeError','RangeError'].includes(e.name)?e.name:'Error',
+        frame:Array.from(e.stack.matchAll(/(?:\.js|\/\?[^\s]*?):(\d+):\d+/g),m=>+m[1]).slice(0,6)});
+    });
     page.on('console',m=>{if(m.type()==='error' && /Shader Error|VALIDATE_STATUS|GL_INVALID/.test(m.text())){
       errors.push('Shader');report.shader=Array.from(m.text().matchAll(/ERROR: \d+:(\d+):/g),m=>+m[1]).slice(0,8);
     }});
@@ -45,7 +50,8 @@ async function run(variant){
     });
     record(variant+'-boot');
     await page.goto(url+'?shot&debug&testfarm&artHands&theme=&season=summer&weather=clear&preset=noon&sim=0');
-    await page.waitForFunction(()=>window.__done&&window.__proof?.rig()==='ready');
+    await page.waitForFunction(()=>window.__done&&window.__proof?.rig()==='ready'||window.__failedShot);
+    if(errors.length)throw Error('Page did not initialize');
     record(variant+'-ready',{errors:errors.length});
     await page.evaluate(()=>{document.getElementById('loading')?.remove();window.__proof.setQuality('high')});
     const capture=async(k,args=null)=>{
