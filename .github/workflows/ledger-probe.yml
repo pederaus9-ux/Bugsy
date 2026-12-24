@@ -1,0 +1,39 @@
+name: Check journal ownership on the isolated release candidate
+on:
+  push:
+    branches: [codex/summer-fair-inspection]
+    paths: ['.github/workflows/ledger-probe.yml','farm3d/tests/ledger-probe.cjs']
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check out exact player and both revisions
+        run: |
+          git cat-file -e bb95c6df0a193a8c58dcf05e97ca74f9db5fd09e^{commit}
+          git restore --source=bb95c6df0a193a8c58dcf05e97ca74f9db5fd09e --staged --worktree -- farm3d/
+          git diff --exit-code bb95c6df0a193a8c58dcf05e97ca74f9db5fd09e -- farm3d/
+          git show "$GITHUB_SHA:farm3d/tests/ledger-probe.cjs" > farm3d/tests/ledger-probe.cjs
+          echo 'cdb1d4ad2da88964c10053ce34bfd3e269cb929fecb7e4d6314a864154c9656a  farm3d/tests/helpers/ci-isolated-runner.cjs' | sha256sum -c -
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - working-directory: farm3d/tests
+        run: npm ci --ignore-scripts --no-audit --no-fund && ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Check synthetic guest, two local identities, visits and blocked storage
+        working-directory: farm3d/tests
+        run: node helpers/ci-isolated-runner.cjs --receipt "$RUNNER_TEMP/receipt.json" --timeout-ms 720000 -- node ledger-probe.cjs
+      - name: Show only test progress
+        if: always()
+        run: |
+          node - <<'JS'
+          const s=require('node:fs').readFileSync('farm3d/tests/ledger-probe.txt','utf8');
+          if(!/^(?:[0-9]|1[0-4])$/.test(s))throw Error('Bad stage');
+          console.log('JOURNAL STEP',Number(s));
+          JS
