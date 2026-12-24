@@ -55,7 +55,7 @@ function ledger(G){
   return {s,save,progress};
 }
 export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky,preset,project,foliage,sites,shops}){
-  const district=settlements(sites,preset);
+  const district=settlements(sites,preset,()=>G.PREFS.quality);
   const scenery=fairground({G,scene,preset,foliage}),ledgerData=ledger(G);
   const {s,progress,save}=ledgerData;
   const launcher=add('button','almanacLaunch'),pin=add('button','fairPin'),book=add('dialog','almanac'),stage=add('dialog','fairStage');
@@ -148,9 +148,9 @@ export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky
       content=`<div class="skies">${skies.map(([name,title,i])=>button('sky-'+name,print(i)+'<strong>'+title+'</strong>',sky()===name?'chosen':'')).join('')}</div>
         <div class="footnote">Lighting only ${button('sky-local','Use farm weather','line')}</div>`;
     }
-    book.innerHTML=`<header>${icon('journal')}<h2>Field journal</h2>${close}</header>
+    book.innerHTML=`<div class="leaves"><header>${icon('journal')}<h2>Field journal</h2>${close}</header>
       <nav>${tabs.map(([key,title])=>button('tab-'+key,title,key===page?'selected':'')).join('')}</nav>
-      <section>${content}</section>`;
+      <section>${content}</section></div>`;
     book.querySelector('.selected').setAttribute('aria-pressed','true');
   }
   function journal(key=page){
@@ -189,10 +189,10 @@ export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky
       let position;
       if(id==='cow'){
         const shift=yard.components.shelter[2].position;
-        position=[shift.x-3.6,2.7,shift.z-38.25,.1,.36,19.5];
+        position=[shift.x-3.6,2.7,shift.z+yard.group.position.z-13.25,.1,.36,19.5];
       }else if(id==='chicken'){
         const {x,z}=yard.components.coop[0].position;
-        position=[x,1.667,z,.34,.351,11.75];
+        position=[x,1.617,z+.811,-.445,.282,10];
       }else if(id==='horse'||id==='sheep'){
         position=[house.x,2.21,house.z,.176,.283,17.1];
       }else{

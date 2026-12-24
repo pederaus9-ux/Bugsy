@@ -1,31 +1,44 @@
 'use strict';
 // Test the exact portable page offline, using the public UI in a disposable context.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-module.exports=async function festival(browser,url,checkpoint,result){
-  const c=await browser.newContext({isMobile:true,hasTouch:true,screen:{width:740,height:360},
-    viewport:{width:740,height:360},deviceScaleFactor:1});
+module.exports=async function festival(browser,url,checkpoint,result,compact=false){
+  const viewport=compact?{width:640,height:320}:{width:740,height:360};
+  const c=await browser.newContext({isMobile:true,hasTouch:true,screen:viewport,viewport,deviceScaleFactor:1});
   await c.setOffline(true);
-  let p=await c.newPage();
-  const monitor=()=>{
-  p.setDefaultTimeout(45000);
+  const p=await c.newPage();
+  p.setDefaultTimeout(85000);
   p.on('pageerror',err=>{result.errors++;result.fault=err.name});
   p.on('request',r=>{if(/^https?:/.test(r.url()))result.external++});
   p.on('console',m=>{if(/content security policy|shader error|gl_invalid/i.test(m.text()))result.blocked++});
-  };
-  monitor();
   const ready=async()=>p.waitForFunction(()=>window.__ready&&!document.querySelector('#loading'),null,{timeout:120000});
   const settled=async()=>{
     await p.evaluate(async()=>{
       const dialog=document.querySelector('#almanac[open]');
-      if(dialog)await Promise.allSettled(dialog.getAnimations().filter(a=>a.effect.getComputedTiming().iterations!==Infinity).map(a=>a.finished));
+      if(dialog)await Promise.allSettled(dialog.getAnimations({subtree:true}).filter(a=>a.effect.getComputedTiming().iterations!==Infinity).map(a=>a.finished));
       for(let i=0;i<3;i++)await new Promise(requestAnimationFrame);
     });
   };
   const img=async(name,plate)=>{
     await settled();
     const b=await p.screenshot({type:'jpeg',quality:81,animations:'disabled',timeout:110000});
+    if(name==='journal'||name==='prizes'||name==='compact'){
+      // Verify painted paper. The hit boxes can exist even if a compositor
+      // layer failed and the player only sees the terrain below it.
+      const paper=await p.evaluate(async src=>{
+        const image=new Image();image.src=src;await image.decode();
+        const canvas=document.createElement('canvas');
+        canvas.width=image.width;canvas.height=image.height;
+        const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);
+        const {data}=ctx.getImageData(0,0,image.width,image.height);
+        let n=0;
+        for(let i=0;i<data.length;i+=4)if(data[i]>232&&data[i+1]>221&&data[i+2]>179)n++;
+        return Math.round(1000*n/(data.length/4));
+      },'data:image/jpeg;base64,'+b.toString('base64'));
+      result[name+'Paper']=paper;
+    }
     fs.writeFileSync(path.join('visual-evidence','fair-'+name+'.jpg'),b);
     if(plate)fs.writeFileSync(path.join('visual-evidence','mobile-sheet'+plate+'.jpg'),b);
+    if(name+'Paper' in result)assert(result[name+'Paper']>65);
   };
   async function tap(sel){
     const node=p.locator(sel);
@@ -52,6 +65,35 @@ module.exports=async function festival(browser,url,checkpoint,result){
   checkpoint('fair-boot');
   await p.goto(url+'?debug&weather=clear&season=summer&theme=&preset=noon');
   await ready();
+  if(compact){
+    // A complete second launch in a small viewport. Rotation is covered by
+    // the separate hosted test, using both portrait and landscape.
+    checkpoint('compact-open');
+    await p.waitForFunction(()=>innerWidth===640&&innerHeight===320);
+    await tap('#almanacLaunch');await action('tab-daily');
+    await img('compact',1);
+    checkpoint('compact-close');
+    await tap('#almanac .fairClose');
+    const start=await cam(),names=new Set();
+    await tap('#almanacLaunch');await action('tab-tour');
+    for(let i=0;i<14;i++){
+      checkpoint('compact-site'+i);
+      const title=p.locator('#fairStage .trackTop');
+      assert((await title.locator('small').textContent()).includes((i+1)+' of 14'));
+      names.add(await title.locator('strong').innerText());
+      if([0,1,2,3].includes(i))await img('site'+i,i+2);
+      else await img('site'+i);
+      await action('east');
+    }
+    assert.equal(names.size,14);result.tourStops=names.size;
+    await tap('#fairStage .fairClose');
+    assert.deepEqual(await cam(),start);
+    checkpoint('compact-barn');
+    await tap('#preview-barn-launch');await img('barnMenu');
+    assert.equal(result.external+result.errors+result.blocked,0);
+    await c.close();
+    return;
+  }
   const initial=await save();
   checkpoint('fair-open');
   await tap('#almanacLaunch');
@@ -135,23 +177,6 @@ module.exports=async function festival(browser,url,checkpoint,result){
   assert.equal(await p.evaluate(()=>__dbg.G.THEME.season),'summer');
   checkpoint('fair-dark',{reload:true});
   await tap('#almanacLaunch');await action('tab-sky');await action('sky-local');
-  checkpoint('fair-compact');
-  // Start a second, independent and already small device. Resize is checked
-  // separately in the hosted player with both portrait and landscape transitions.
-  await p.close();
-  const compact=await browser.newContext({isMobile:true,hasTouch:true,deviceScaleFactor:1,
-    screen:{width:640,height:320},viewport:{width:640,height:320}});
-  await compact.setOffline(true);
-  p=await compact.newPage();monitor();
-  await p.goto(url+'?debug&weather=clear&season=summer&theme=&preset=noon');
-  await ready();
-  await p.waitForFunction(()=>innerWidth===640&&innerHeight===320);
-  await tap('#almanacLaunch');await action('tab-daily');
-  await img('compact');
-  checkpoint('compact-close');
-  await tap('#almanac .fairClose');
-  checkpoint('compact-barn');
-  await tap('#preview-barn-launch');await img('barnMenu');
   assert.equal(result.external+result.errors+result.blocked,0);
-  await compact.close();await c.close();
+  await c.close();
 };

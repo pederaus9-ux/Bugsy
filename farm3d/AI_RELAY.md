@@ -4,7 +4,9 @@
 
 The owner requested an expanded premium redesign after the visual studio review in #121. [Summer Fair](tools/visual-studio/SUMMER-FAIR.md) is a playable offline and one-visit preview of the existing 3D farm. Branch `codex/sunny-acres-almanac` starts at `3446dd5bc43abcaee717f57d79c669bc826f6443`. It claims no registry entry, cache number, production authorization or change to a protected runtime file.
 
-The [isolated checks](https://github.com/pederaus9-ux/Bugsy/actions/runs/51639184198) cover matched captures, graphics timings, handheld emulation, authored hands, a disposable update, offline saves and the new field journal. The branch PR carries the final results and any remaining gaps. A guest-only browser copy lives separately on `sunny-almanac-play`. Its storage lasts one visit. No production account, real save, 2D file or owner PC is involved. The coordinator retains the existing amendment and release gates. Approval remains specific to each PR.
+The expanded candidate adds a guided architecture tour and new skins on existing workshop, pen and animal rigs. The [photo targets and comparison viewer](tools/visual-studio/SUMMER-FAIR.md#photographic-targets) document the materials, forms and proportions. [PR #122](https://github.com/pederaus9-ux/Bugsy/pull/122) links the current verification.
+
+The [first isolated checks](https://github.com/pederaus9-ux/Bugsy/actions/runs/51639184198) cover matched captures, graphics timings, handheld emulation, authored hands, a disposable update, offline saves and the new field journal. The branch PR carries the final results and any remaining gaps. A guest-only browser copy lives separately on `sunny-farmstead-play`. Its storage lasts one visit. No production account, real save, 2D file or owner PC is involved. The coordinator retains the existing amendment and release gates. Approval remains specific to each PR.
 
 ## Visual review branch, 2026-12-24
 

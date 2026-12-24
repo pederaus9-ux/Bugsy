@@ -16,22 +16,45 @@ const bulb=new T.MeshStandardMaterial({vertexColors:true,roughness:.22,emissive:
 const pine=0x365e4b,teal=0x335970,cream=0xffedc3,brick=0x9c4533,oak=0xaa6e3f,light=0xd59a59,iron=0x2b363a,slate=0x414d53,
   brass=0xe2aa52,dark=0x462e23,white=0xfff6dd,clay=0xaf4c32,plum=0x744364,glass=0x3c5d62;
 const tau=Math.PI*2,signs=[-1,1],unit=new T.SphereGeometry(1,7,4),ring=new T.TorusGeometry(1,.112,5,24);
+let readQuality=()=> 'auto';
+function fitDetail(mesh){
+  const shape=mesh.geometry,counts=shape.userData,all=shape.index.count;
+  if(counts.building===all)return;
+  shape.computeBoundingSphere();
+  const center=new T.Vector3(),eye=new T.Vector3();
+  mesh.onBeforeRender=(renderer,scene,camera)=>{
+    const q=readQuality();
+    if(q==='maximum'){shape.setDrawRange(0,all);return}
+    center.copy(shape.boundingSphere.center).applyMatrix4(mesh.matrixWorld);
+    eye.setFromMatrixPosition(camera.matrixWorld);
+    const dist=Math.max(.1,eye.distanceTo(center)-shape.boundingSphere.radius*.26);
+    const pixels=renderer.domElement.height*camera.projectionMatrix.elements[5]/(2*dist);
+    const density=q==='battery'?1.7:q==='balanced'?1.22:1;
+    shape.setDrawRange(0,pixels<25*density?counts.building:pixels<44*density?counts.fitted:all);
+  };
+  mesh.onBeforeShadow=()=>shape.setDrawRange(0,readQuality()==='maximum'?all:counts.building);
+}
 function bench(){
-  const b=atelier(),{box,shaft,part,cone}=b;
+  const b=atelier(true),{box,shaft,part,cone}=b;
   let seed=17;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
   const mix=(c,a=.82)=>new T.Color(c).multiplyScalar(a+(1-a)*2*rand());
   const bead=(c,x,y,z,r,h=r,d=r,rot)=>part(unit,c,x,y,z,r,h,d,rot);
   const round=(c,x,y,z,r,w=r,h=r,rot)=>part(ring,c,x,y,z,r,w,h,rot);
-  const lights=[];
+  const lights=[],panes=[];
   const wrap=(g,name,drawShadow=true)=>{
     const done=(lit)=>{
       const m=b.cast(g,name+(lit?' lamps':''),lit);m.material=lit?bulb:paint;
       m.castShadow=!lit&&drawShadow;m.receiveShadow=!lit;m.userData.scenery=true;
       m.renderOrder=0;
+      if(!lit)fitDetail(m);
     };
     done(false);
-    if(lights.length){for(const a of lights)bead(0xffdb7d,...a);done(true)}
+    if(lights.length||panes.length){
+      for(const pane of panes)box(...pane);
+      for(const a of lights)bead(0xffdb7d,...a);
+      done(true);
+    }
   };
   function lamp(x,y,z,r=.11){
     box(iron,x,y+.021,z,r*1.69,r*2.52,r*1.54);
@@ -42,7 +65,7 @@ function bench(){
   }
   function window(x,y,z,w,h,frame=cream,shutters=null){
     box(dark,x,y,z,w+.086,h+.08,.09);
-    box(glass,x,y,z+.049,w,h,.043);
+    panes.push([glass,x,y,z+.049,w,h,.043]);
     for(const s of signs){
       box(frame,x+s*w*.5,y,z+.088,.065,h+.115,.098);
       box(frame,x,y+s*h*.5,z+.088,w+.125,.066,.098);
@@ -89,6 +112,30 @@ function bench(){
     }
     box(trim,x,y+h+.045,z,.124,.146,d+.13);
   }
+  // A through ridge runs parallel to the feed line. The two pitches fall
+  // towards the gutters, broken up by narrow standing seams and bargeboards.
+  function ridge(x,y,z,w,h,d,color,trim){
+    const a=Math.atan2(h,d/2),len=Math.hypot(h,d/2);
+    for(const k of signs){
+      const yaw=[k*a,0,0],edge=z+k*d/2;
+      box(color,x,y+h/2,z+k*d/4,w,.112,len+.035,yaw);
+      const count=Math.ceil(w/.484);
+      for(let j=0;j<count;j++){
+        const px=x+w*((j+.5)/count-.5);
+        box(mix(color,.57),px,y+h/2+.065,z+k*d/4,.038,.053,len+.047,yaw);
+      }
+      box(trim,x,y,edge,w+.1,.169,.119);
+      box(slate,x,y-.067,edge+k*.086,w+.136,.104,.112);
+      for(const side of signs){
+        shaft(trim,[x+side*w*.5,y,edge],[x+side*w*.5,y+h,z],.135,.153);
+        if(d<2.5)continue;
+        const px=x+side*(w*.5-.339);
+        box(slate,px,(y-.09)*.5,edge,.082,y-.09,.079);
+        for(const yy of [.38,1.364,y-.255])box(iron,px,yy,edge,.095,.047,.102);
+      }
+    }
+    box(color,x,y+h+.055,z,w+.104,.115,.162);
+  }
   function cupola(x,y,z,s,body,roof){
     box(body,x,y+.25*s,z,s*.92,s*.98,s*.92);
     for(const t of signs){
@@ -121,7 +168,7 @@ function bench(){
       }
     }
   }
-  return {box,shaft,cone,part,bead,round,lamp,window,stone,garden,peak,cupola,surround,wrap,rand,mix};
+  return {box,shaft,cone,part,bead,round,lamp,window,stone,garden,peak,ridge,cupola,surround,wrap,rand,mix};
 }
 
 // A raised central hay loft breaks the roof silhouette without placing posts
@@ -134,7 +181,7 @@ function loft(b,x,y,z,w,d,color,front){
   for(const s of signs){
     for(let i=0;i<9;i++){
       const t=(i+.5)/9;
-      box(i%2?front:b.mix(front),x+s*t*(w-.38)*.25,y+1.21+.56*(1-t),e-.143,(w-.38)/18,1.15*(1-t),.113);
+      box(i%2?front:b.mix(front),x+s*t*(w-.38)*.5,y+1.158+.633*(1-t),e-.143,(w-.38)/18+.004,1.305*(1-t),.113);
     }
     shaft(oak,[x+s*(w/2-.13),y+1.15,e],[x,y+2.45,e],.108,.113);
   }
@@ -163,7 +210,8 @@ function longhouse(b,kind,s){
   const wall=horse?0x492f29:cow?0xa63e2a:0x7e765e;
   const rise=horse?1.54:cow?1.24:1.08;
   const bays=horse?4:5,step=w/bays,rowZ=back+.116;
-  peak(x,y+.177,z,w+.34,rise,d+.36,roof,frame,Math.ceil(w*2.87));
+  b.ridge(x,y+.201,z,w+.393,rise,d+.51,roof,frame);
+  box(wall,x,y+.085,z,w+.074,.195,d+.119);
   // Weatherboard infill across the existing back wall. The open front stays clear.
   box(wall,x,y*.5,back+.057,w-.09,y,.136);
   for(let j=0;j<w/.21-1;j++){
@@ -180,7 +228,18 @@ function longhouse(b,kind,s){
     box(iron,px,y-.076,front+.1,.163,.098,.116);
     if(i===bays)continue;
     const mx=px+step*.5;
-    if(!cow)window(mx,y-.752,rowZ+.166,sheep?.83:1.13,sheep?.697:.843,frame,sheep?pine:dark);
+    if(!cow)window(mx,y-(horse?.992:.752),rowZ+.166,sheep?.83:1.213,sheep?.697:1.019,frame,sheep?pine:oak);
+    if(horse){
+      // Lower kick doors and diagonal braces are flush with the solid rear wall.
+      for(const side of signs){
+        const ex=mx+side*(step*.5-.263);
+        box(oak,mx,side<0?.127:1.263,rowZ+.1,step-.302,.104,.079);
+        shaft(oak,[ex,.18,rowZ+.1],[mx,1.211,rowZ+.1],.074,.086);
+        box(iron,ex,1.092,rowZ+.146,.257,.077,.043);
+        bead(brass,ex,1.095,rowZ+.176,.021);
+        for(let j=0;j<3;j++)box(mix(oak),ex-side*.158,1.811+j*.195,rowZ+.116,.493,.123,.053,[.18,0,0]);
+      }
+    }
     if(cow){
       for(let j=0;j<5;j++)box(j%2?wall:iron,mx,1.72+j*.145,rowZ+.154,step-.253,.105,.114,[.29,0,0]);
     }
@@ -188,8 +247,17 @@ function longhouse(b,kind,s){
       const edge=mx+sign*(step*.5-.1);
       shaft(frame,[edge,y+.047,front+.189],[mx+sign*step*.16,y+.67,front+.189],.104,.129);
     }
-    box(horse?0x5e3524:wall,mx,y+.46,front+.11,step-.097,.592,.09);
-    for(let j=-4;j<=4;j++)box(frame,mx+j*.183,y+.474,front+.188,.066,.494,.087);
+    // Projecting vent gables close into the long roof on both sides.
+    for(let j=-7;j<=7;j++){
+      const r=1-Math.abs(j/8),high=.081+.558*r;
+      box(mix(horse?0x713823:wall),mx+j*(step-.16)/15,y+.136+high/2,front+.112,(step-.16)/15+.004,high,.104);
+      if(Math.abs(j)<4)box(frame,mx+j*.183,y+.17+high*.415,front+.188,.057,high*.82,.081);
+    }
+    for(const side of signs){
+      const len=step*.5-.084;
+      box(roof,mx+side*len*.5,y+.5,front-.464,Math.hypot(len,.576),.072,1.499,[0,0,-side*Math.atan2(.576,len)]);
+      shaft(frame,[mx+side*len,y+.222,front+.288],[mx,y+.809,front+.288],.088,.098);
+    }
     if(i%2===0)lamp(mx,y-.085,front+.196,.114);
     if(i<bays-1)garden(px+step,y+.118,front+.184,.83,sheep?[0xb19bee,white]:[0xd95546,0xffcd56]);
   }
@@ -226,7 +294,7 @@ function longhouse(b,kind,s){
     box(brick,x,y+rise+.365,z,w*.8,.52,1.43);
     for(const k of signs)for(let i=0;i<3;i++)
       box(i%2?0x263336:cream,x,y+rise+.256+i*.149,z+k*.734,w*.795,.088,.078);
-    peak(x,y+rise+.663,z,w*.825,.421,1.87,roof,cream,24);
+    b.ridge(x,y+rise+.663,z,w*.825,.421,1.87,roof,cream);
     for(const k of signs)cupola(x+k*w*.31,y+rise+1.083,z,1.083,cream,0xa26939);
     for(let j=0;j<24;j++)box(cream,x+(j/23-.5)*w*.786,y+rise+.421,z+.806,.061,.53,.067);
     for(let i=0;i<2;i++)roofTruss(b,x+w*(i?-.278:.278),y+.223,front+.242,4.21,.626,cream);
@@ -287,6 +355,14 @@ function smallholding(b,kind,l){
   if(!bed)return;
   const [x,,z]=bed.dock,[w,d]=l.bedSize;
   const dog=kind==='dog',linen=dog?0x43657b:0xae6551;
+  // Keep the original mattress at the care contact height. Add a rolled
+  // blanket and piping on the back edge only, opposite the access path.
+  for(let i=0;i<13;i++){
+    const px=x+w*.059*(i-6);
+    bead(i%3?linen:cream,px,.17,z-d*.4,w*.051,.09,d*.097);
+  }
+  for(const k of signs)for(let i=0;i<10;i++)
+    box(mix(oak),x+w*.5*k,.065,z+d*.092*(i-4.5),.046,.086,.089*d);
   // Fitted wicker baskets leave the entire approach edge open.
   for(let j=0;j<45;j++){
     const a=tau*j/45;
@@ -346,7 +422,8 @@ function dress(yard,kind){
   }else smallholding(b,kind,l);
   b.wrap(yard.group,'Homestead '+kind);
 }
-export function settlements(read,preset){
+export function settlements(read,preset,quality){
+  readQuality=quality;
   const attached=new WeakSet();
   return ()=>{
     const yards=read();
@@ -355,7 +432,7 @@ export function settlements(read,preset){
       if(!yard?.group.visible||attached.has(yard.group))continue;
       dress(yard,kind);attached.add(yard.group);
     }
-    const p=preset();bulb.emissiveIntensity=p.night?3.65:p.sunEl<19?1.44:.31;
+    const p=preset();bulb.emissiveIntensity=p.night?.867:p.sunEl<19?.341:.018;
   };
 }
 function awning(b,x,y,z,w,c,n=11){

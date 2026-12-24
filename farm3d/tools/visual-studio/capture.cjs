@@ -53,7 +53,7 @@ async function run(variant,benchOnly=false,design=false){
     await page.waitForFunction(()=>window.__done&&window.__proof?.rig()==='ready'||window.__failedShot);
     if(errors.length)throw Error('Page did not initialize');
     record(variant+'-ready',{errors:errors.length});
-    await page.evaluate(()=>{document.getElementById('loading')?.remove();window.__proof.setQuality('high')});
+    await page.evaluate(()=>{document.getElementById('loading')?.remove();__dbg.G.PREFS.quality='high';window.__proof.setQuality('high')});
     const capture=async(k,args=null)=>{
       record(variant+'-'+k,{errors:errors.length});
       const data=await page.evaluate(({k,args})=>{
@@ -111,9 +111,9 @@ async function run(variant,benchOnly=false,design=false){
         ['horse-yard',[-13,4.6,-12.1],[-14.15,2.36,-29]],
         ['sheep-yard',[11,4.53,-12.6],[13.51,2.07,-28.7]],
         ['dairy-yard',[-5.46,8.68,-20.3],[-2.21,2.32,-37.1]],
-        ['hen-house',[-8.12,3.86,8.9],[-11.35,1.626,-2.2]],
-        ['dog-basket',[3.15,1.86,-8.05],[1.8,.28,-11.27]],
-        ['cat-basket',[-2.81,1.387,-6.15],[-1.72,.26,-8.928]],
+        ['hen-house',[-15.28,3.87,5.62],[-11.46,1.617,-1.389]],
+        ['dog-basket',[4.45,2.612,-12.96],[1.969,.252,-11.54]],
+        ['cat-basket',[-4.1,1.975,-10.147],[-1.667,.244,-8.93]],
         ['provisions',[11.08,7.1,23.08],[10.3,2.68,14.24]],
         ['cloth-and-milk',[8.4,4.5,30.19],[10.18,2.41,19.4]],
         ['market',[1.829,2.298,28.5],[3.7,1.367,22.64]],

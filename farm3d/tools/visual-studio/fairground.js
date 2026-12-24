@@ -4,12 +4,12 @@ import * as T from './lib/three.module.min.js';
 // Scenic pieces use local coordinates. Bake their transforms once, including normals,
 // then submit a single vertex-coloured mesh per moving assembly.
 const tau=2*Math.PI,V=T.Vector3, up=new V(0,1,0);
-export function atelier(){
+export function atelier(sortBySize=false){
   const post=new T.BoxGeometry(), ball=new T.SphereGeometry(1,12,8);
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.78,side:T.DoubleSide});
   const lamp=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
   const transform=new T.Object3D(),v=new V(),normal=new T.Matrix3(),paint=new T.Color();
-  let xyz=[],norm=[],rgb=[],face=[];
+  let xyz=[],norm=[],rgb=[],face=[],accents=[],fine=[];
   function part(geo,col,x,y,z,w=1,h=1,d=1,rotation=null){
     transform.position.set(x,y,z);transform.scale.set(w,h,d);
     transform.quaternion.identity();
@@ -22,8 +22,12 @@ export function atelier(){
       v.fromBufferAttribute(n,i).applyMatrix3(normal).normalize();norm.push(v.x,v.y,v.z);
       paint.set(typeof col==='function'?col(i,p):col);rgb.push(paint.r,paint.g,paint.b);
     }
-    if(geo.index)for(const i of geo.index.array)face.push(base+i);
-    else for(let i=0;i<p.count;i++)face.push(base+i);
+    // Keep complete primitives together. A draw range can omit details
+    // smaller than a few projected pixels without dropping a wall or a rail.
+    const span=sortBySize?Math.max(w,h,d)*(geo.type==='SphereGeometry'?2:1):Infinity;
+    const indices=span<.144?fine:span<.328?accents:face;
+    if(geo.index)for(const i of geo.index.array)indices.push(base+i);
+    else for(let i=0;i<p.count;i++)indices.push(base+i);
   }
   const oval=(...a)=>part(ball,...a),box=(...a)=>part(post,...a);
   function shaft(c,a,b,width,depth=width){
@@ -34,7 +38,12 @@ export function atelier(){
   function cast(parent,name,glow=false){
     const geo=new T.BufferGeometry();
     for(const [key,a] of [['position',xyz],['color',rgb],['normal',norm]])geo.setAttribute(key,new T.Float32BufferAttribute(a,3));
-    geo.setIndex(face);
+    if(sortBySize){
+      geo.userData.building=face.length;
+      geo.userData.fitted=face.length+accents.length;
+      geo.setIndex(face.concat(accents,fine));
+      accents=[];fine=[];
+    }else geo.setIndex(face);
     const m=new T.Mesh(geo,glow?lamp:mat);
     m.name=name;m.raycast=()=>{};m.receiveShadow=!glow;
     parent.add(m);xyz=[];norm=[];rgb=[];face=[];
