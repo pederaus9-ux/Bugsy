@@ -26,7 +26,7 @@ async function farm(p){
  return representative(S);
 }
 async function cacheHashes(p){
- return p.evaluate(async files=>{const c=await caches.open('sa3d-v94'),hashes={};for(const file of files){const r=await c.match(new URL(file,location.href));if(!r)throw Error('Required cache entry missing');hashes[file]=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer())),n=>n.toString(16).padStart(2,'0')).join('');}return hashes;},files);
+ return p.evaluate(async files=>{const c=await caches.open('sa3d-v95'),hashes={};for(const file of files){const r=await c.match(new URL(file,location.href));if(!r)throw Error('Required cache entry missing');hashes[file]=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer())),n=>n.toString(16).padStart(2,'0')).join('');}return hashes;},files);
 }
 // Finite diagnostics only; never serialize field values, error text or request URLs.
 function farmDifferenceFields(before,after){
@@ -55,8 +55,9 @@ const record=()=>{fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(
  const baselineGame=execFileSync('git',['--no-lazy-fetch','-c','protocol.allow=never','show',BASE+':farm3d/game.js'],{cwd:root,maxBuffer:16*1024*1024,stdio:['ignore','pipe','pipe'],env:{...process.env,GIT_ALLOW_PROTOCOL:'',GIT_NO_LAZY_FETCH:'1',GIT_NO_REPLACE_OBJECTS:'1'}});
  const baselineWorker=execFileSync('git',['--no-lazy-fetch','-c','protocol.allow=never','show',BASE+':farm3d/sw.js'],{cwd:root,maxBuffer:1024*1024,stdio:['ignore','pipe','pipe'],env:{...process.env,GIT_ALLOW_PROTOCOL:'',GIT_NO_LAZY_FETCH:'1',GIT_NO_REPLACE_OBJECTS:'1'}}).toString();
  assert.equal(baselineWorker.split('sa3d-v93').length,2);
- assert.equal(fs.readFileSync(path.join(root,'farm3d/sw.js'),'utf8'),baselineWorker.replace('sa3d-v93','sa3d-v94'),'Only cache version changes');
- assert.equal(sha(fs.readFileSync(path.join(root,'farm3d/index.html'))),'6ed974f5d0571ef070d50fa81d0f30c8b840f5f283e5a75e46fc8d424225131b','Exact uninstrumented qualified candidate');
+ const a54=require('./helpers/a54-scope.cjs');
+ assert.equal(a54.previous('sw.js',fs.readFileSync(path.join(root,'farm3d/sw.js'),'utf8')),baselineWorker.replace('sa3d-v93','sa3d-v94'),'Only the cache version changes in A53, before the exact A54 patch');
+ assert.equal(sha(a54.previous('index.html',fs.readFileSync(path.join(root,'farm3d/index.html')))),'6ed974f5d0571ef070d50fa81d0f30c8b840f5f283e5a75e46fc8d424225131b','Exact uninstrumented qualified candidate');
  assert.equal(sha(fs.readFileSync(path.join(root,'farm3d/farmer3d.js'))),'2b475ef9ae6c329d9d89016708d73f31f02be791701738d288139726ea44cb1b','Exact qualified farmer phase candidate');
  assert(baselineGame.equals(fs.readFileSync(path.join(root,'farm3d/game.js'))),'Original game module remains byte-exact');
  const expected=Object.fromEntries(files.map(f=>[f,sha(fs.readFileSync(path.join(root,'farm3d',f.split('?')[0])))]));
@@ -81,7 +82,7 @@ const record=()=>{fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(
  result.stages.push(stage);record();
  stage='update';h.serveRef(null);const transition=await updateWorker(p);assert(transition.requestedWorkerControls);assert(transition.predecessorReplaced);assert.equal(transition.state,'activated');
  const cacheState=await p.evaluate(async()=>({keys:await caches.keys(),foreign:await(await(await caches.open('foreign-a52-marker')).match('foreign-marker')).text()}));
- assert.deepEqual(cacheState.keys.filter(k=>k.startsWith('sa3d-')),['sa3d-v94']);assert.equal(cacheState.foreign,'preserve');
+ assert.deepEqual(cacheState.keys.filter(k=>k.startsWith('sa3d-')),['sa3d-v95']);assert.equal(cacheState.foreign,'preserve');
  assert.deepEqual(await cacheHashes(p),expected);result.hashes=expected;result.stages.push(stage);record();
  stage='updated-online';await p.reload();await ready(p);assert.deepEqual(await farm(p),before);await menus(p);assert.deepEqual(await cacheHashes(p),expected);result.stages.push(stage);record();
  stage='offline';result.offlineProbe={step:'set-offline'};record();await session.context.setOffline(true);result.offlineProbe.transport=await h.enforceOfflineTransport();record();h.beginOfflineObservation();

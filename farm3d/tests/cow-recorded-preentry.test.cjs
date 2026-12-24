@@ -1,7 +1,7 @@
 // Pure geometry/extracted guards only. No application update or browser execution.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto');
 const fixture=require('./fixtures/a53-recorded-preentry.json'),e=fixture.entry,from=[e.before.pos[0],e.before.pos[2]],to=[e.after.pos[0],e.after.pos[2]],goal=e.before.task.path[0],obs=fixture.obstacles,poly=[[-14,-40.2],[9.8,-40.2],[9.8,-32.8],[-14,-32.8]],post=obs.find(o=>o.x===-1.8&&o.z===-36.45);
-const source=fs.readFileSync(__dirname+'/../index.html','utf8');assert.equal(crypto.createHash('sha256').update(source).digest('hex'),'6ed974f5d0571ef070d50fa81d0f30c8b840f5f283e5a75e46fc8d424225131b');
+const source=fs.readFileSync(__dirname+'/../index.html','utf8');assert.equal(crypto.createHash('sha256').update(require('./helpers/a54-scope.cjs').previous('index.html',source)).digest('hex'),'6ed974f5d0571ef070d50fa81d0f30c8b840f5f283e5a75e46fc8d424225131b');
 const context={};vm.createContext(context);vm.runInContext(source.slice(source.indexOf('const cowStaticPlanner='),source.indexOf('const cowStaticCreateRecovery='))+';globalThis.api=cowStaticPlanner;',context);
 const {createRepair,segmentBlocked,polygonSimple}=context.api,pointBlocked=(o,p)=>segmentBlocked(o,p,p);
 const geometry=fs.readFileSync(__dirname+'/../animal-pen-geometry.js','utf8').replace(/export /g,'');const geom={};vm.createContext(geom);vm.runInContext(geometry+';globalThis.clear=segmentInPolygon;',geom);

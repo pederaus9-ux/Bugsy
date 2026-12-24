@@ -1,9 +1,7 @@
 name: Summer Fair release checks
 on:
-  push:
-    branches: [codex/summer-fair-v95]
   pull_request:
-    paths: ['farm3d/summer/**', 'farm3d/visual-maps/**']
+    paths: ['farm3d/summer/**', 'farm3d/visual-maps/**', 'farm3d/tests/a54-*', '.github/workflows/summer-fair-release.yml']
 permissions:
   contents: read
 concurrency:
@@ -38,7 +36,6 @@ jobs:
       - name: Inspect historical cache references and syntax
         if: matrix.gate == 'history'
         run: |
-          git grep -lE 'sa3d-v94|6ed974f5d0571ef|normalizeA53CowRecovery' -- 'farm3d/tests/*.cjs' 'farm3d/tests/*.mjs' ':!farm3d/tests/evidence' || true
           sha256sum farm3d/index.html farm3d/sw.js farm3d/tests/fixtures/a54-summer-fair.json
           for f in farm3d/summer/*.js; do node --check --input-type=module < "$f"; done
           node -e 'let s=require("node:fs").readFileSync("farm3d/index.html","utf8");for(const m of s.matchAll(/<script type="module">([\s\S]*?)<\/script>/g))process.stdout.write(m[1])' | node --check --input-type=module
@@ -46,7 +43,7 @@ jobs:
         if: matrix.gate == 'history'
         run: |
           result=0
-          for f in a54-summer-fair.test.cjs versions.test.mjs a53-final-scope.test.cjs a53-cow-recovery-scope.test.cjs a53-browser-cache-compatibility.test.cjs a52-scope.test.cjs perf-scope.test.mjs perf.test.mjs; do
+          for f in a54-summer-fair.test.cjs versions.test.mjs a53-final-scope.test.cjs a53-cow-recovery-scope.test.cjs a53-browser-cache-compatibility.test.cjs a53-installed-cow-cache.contract.test.cjs cow-recorded-preentry.test.cjs player-arm-attachment-integration.test.mjs a52-scope.test.cjs a52-browser-journey-scope.test.cjs perf-scope.test.mjs perf.test.mjs; do
             echo "$f"
             node farm3d/tests/helpers/ci-isolated-runner.cjs --receipt "$RUNNER_TEMP/$f.json" --timeout-ms 90000 -- node --test "farm3d/tests/$f" || result=1
           done
