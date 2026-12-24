@@ -21,7 +21,7 @@ function serve(folder) {
     } catch {res.writeHead(404);res.end();}
   });
 }
-async function run(variant,benchOnly=false){
+async function run(variant,benchOnly=false,design=false){
   const folder=build(variant,true),server=serve(folder);
   await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
   const url='http://127.0.0.1:'+server.address().port+'/';
@@ -105,6 +105,30 @@ async function run(variant,benchOnly=false){
       fs.writeFileSync(name(k+'.jpg'),Buffer.from(data,'base64'));
       if(k==='overview')await page.screenshot({path:name('ui.png')});
     };
+    let labels;
+    if(design){
+      const shots=[
+        ['horse-yard',[-13,4.6,-12.1],[-14.15,2.36,-29]],
+        ['sheep-yard',[11,4.53,-12.6],[13.51,2.07,-28.7]],
+        ['dairy-yard',[-5.46,8.68,-20.3],[-2.21,2.32,-37.1]],
+        ['hen-house',[-8.12,3.86,8.9],[-11.35,1.626,-2.2]],
+        ['dog-basket',[3.15,1.86,-8.05],[1.8,.28,-11.27]],
+        ['cat-basket',[-2.81,1.387,-6.15],[-1.72,.26,-8.928]],
+        ['provisions',[11.08,7.1,23.08],[10.3,2.68,14.24]],
+        ['cloth-and-milk',[8.4,4.5,30.19],[10.18,2.41,19.4]],
+        ['market',[1.829,2.298,28.5],[3.7,1.367,22.64]],
+        ['crossroads',[18,11,32.5],[9.8,2.741,17]],
+        ['sheep-approach',[12.6,1.61,-19.6],[12.9,1.834,-28.5]],
+        ['night-stable',[-18.9,2.96,-17.9],[-14.35,2.49,-29.2]]
+      ];
+      labels=shots.map(a=>a[0]);
+      for(const [k,pos,at] of shots)await capture(k,{pos,at,...(k==='night-stable'?{preset:'night',season:'summer'}:{})});
+      if(variant==='after'){
+        const names=await page.evaluate(()=>{const flags=[];__dbg.scene.traverseVisible(o=>{if(/^(Trade |Homestead |Produce stand)/.test(o.name)&&!o.name.endsWith('lamps'))flags.push(o.name)});return [...new Set(flags)]});
+        record('decorated',{distinctSites:names.length,sites:names.map(n=>n.replace(/ /g,'_'))});
+        if(names.length!==13)throw Error('Incomplete tour');
+      }
+    }else{
     await capture('overview');
     record(variant+'-profile');
     const bench=()=>page.evaluate(async()=>{
@@ -155,8 +179,9 @@ async function run(variant,benchOnly=false){
     await capture('grove-snow',{pos:[-13.13,2.12,12.12],at:[-8.9,3.58,4.03],season:'winter',preset:'snow'});
     await capture('harvest',{pos:[-22,3.93,17],at:[-6,2,2],season:'fall',preset:'golden'});
     await capture('third',{season:'summer',preset:'noon'});await capture('hands');
-    const labels='overview barn field farmer cow horse sheep chicken dog cat third hands morning golden rain snow night noon close-farmer close-dog close-cat close-hen close-cow close-horse wide pens workshops close-sheep ui-overview overview silo trough mill grove grove-snow harvest'.split(' ');
-    for(let i=0;i<6;i++){
+    labels='overview barn field farmer cow horse sheep chicken dog cat third hands morning golden rain snow night noon close-farmer close-dog close-cat close-hen close-cow close-horse wide pens workshops close-sheep ui-overview overview silo trough mill grove grove-snow harvest'.split(' ');
+    }
+    for(let i=0;i<labels.length/6;i++){
       const jpg=await page.evaluate(async images=>{
         const canvas=document.createElement('canvas');canvas.width=864;canvas.height=729;
         const ctx=canvas.getContext('2d');
@@ -176,8 +201,12 @@ module.exports={serve};
 if(require.main===module)(async()=>{
   const version=process.argv[2];
   // Baseline and all fixed presets share the very same machine for timings.
-  if(version==='after')await run('before',true);
-  await run(version);
+  if(version==='architecture'){
+    await run('before',false,true);await run('after',false,true);
+  }else{
+    if(version==='after')await run('before',true);
+    await run(version);
+  }
   record('done');
 })().catch(e=>{
   record(report.stage,{failure:['TypeError','ReferenceError','SyntaxError','TimeoutError'].includes(e.name)?e.name:'Error',line:+(e.stack.match(/capture\.cjs:(\d+)/)?.[1]||0)});

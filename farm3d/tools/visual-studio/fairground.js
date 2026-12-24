@@ -4,7 +4,7 @@ import * as T from './lib/three.module.min.js';
 // Scenic pieces use local coordinates. Bake their transforms once, including normals,
 // then submit a single vertex-coloured mesh per moving assembly.
 const tau=2*Math.PI,V=T.Vector3, up=new V(0,1,0);
-function atelier(){
+export function atelier(){
   const post=new T.BoxGeometry(), ball=new T.SphereGeometry(1,12,8);
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.78,side:T.DoubleSide});
   const lamp=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});

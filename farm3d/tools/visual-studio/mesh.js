@@ -84,6 +84,20 @@ export function sculpt(card) {
       faces.push(lut.get(j));
     }
   }
+  // Feather the overlaps in rest space. In a stride the elbows and knees
+  // remain tied to their actual parents instead of poking through the chest.
+  function bindEdge(name,parent,low,high,amount){
+    const bone=ids.get(name),other=ids.get(parent);
+    if(bone==null||other==null)return;
+    const base=rest[bone].y;
+    for(let i=0;i<xyz.length/3;i++){
+      if(skin[4*i]!==bone||weights[4*i+1])continue;
+      const f=T.MathUtils.clamp((xyz[3*i+1]-base-low)/(high-low),0,1);
+      if(!f)continue;
+      const alpha=f*f*(3-2*f)*amount;
+      skin[4*i+1]=other;weights[4*i]=1-alpha;weights[4*i+1]=alpha;
+    }
+  }
   function bake(){
     const g=new T.BufferGeometry();
     for(const [name,a,n] of [['position',xyz,3],['color',rgb,3],['skinWeight',weights,4],['surface',finish,1],['inhale',breath,1],['lid',lids,1]]){
@@ -94,5 +108,5 @@ export function sculpt(card) {
     for(const [i,v] of preserved)g.attributes.normal.setXYZ(i,v.x,v.y,v.z);
     return g;
   }
-  return {loft,lens,line,copy,bake,origin,eyelid};
+  return {loft,lens,line,copy,bake,bindEdge,origin,eyelid};
 }

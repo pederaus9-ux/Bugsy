@@ -1,4 +1,5 @@
 import {wings,icon,print,fruit} from './plates.js';
+import {settlements} from './village.js';
 import {fairground} from './fairground.js';
 const basketNames=['Farm stand','Green pantry','Pie contest'];
 const baskets=[['wheat','carrot','tomato'],['corn','soybean','sugarcane'],['tomato','strawberry','pumpkin']];
@@ -53,7 +54,8 @@ function ledger(G){
   save();
   return {s,save,progress};
 }
-export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky,preset,project,foliage}){
+export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky,preset,project,foliage,sites,shops}){
+  const district=settlements(sites,preset);
   const scenery=fairground({G,scene,preset,foliage}),ledgerData=ledger(G);
   const {s,progress,save}=ledgerData;
   const launcher=add('button','almanacLaunch'),pin=add('button','fairPin'),book=add('dialog','almanac'),stage=add('dialog','fairStage');
@@ -123,7 +125,7 @@ export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky
   }
   function draw(){
     sync();
-    const tabs=[['trail','Trail'],['fair','Fair'],['baskets','Baskets'],['daily','Quests'],['sky','Skies']];
+    const tabs=[['trail','Trail'],['tour','Tour'],['fair','Fair'],['baskets','Baskets'],['daily','Quests'],['sky','Skies']];
     let content='';
     const values=progress();
     if(page==='trail'){
@@ -179,6 +181,46 @@ export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky
     if(back)journal('trail');
     else launcher.focus({preventScroll:true});
   }
+  const destinations=()=>{
+    const yards=sites(),list=[];
+    for(const [id,name] of Object.entries({horse:'Copperleaf Stables',sheep:'Shepherd’s Fold',cow:'Clover Dairy',chicken:'Rose Cottage',dog:'Bramble Basket',cat:'Velvet Nook'})){
+      const yard=yards[id];if(!yard?.group.visible)continue;
+      const house=yard.layout.shelter;
+      let position;
+      if(id==='cow'){
+        const shift=yard.components.shelter[2].position;
+        position=[shift.x-3.6,2.7,shift.z-38.25,.1,.36,19.5];
+      }else if(id==='chicken'){
+        const {x,z}=yard.components.coop[0].position;
+        position=[x,1.667,z,.34,.351,11.75];
+      }else if(id==='horse'||id==='sheep'){
+        position=[house.x,2.21,house.z,.176,.283,17.1];
+      }else{
+        const [x,,z]=yard.layout.stations.find(s=>s.kind==='bed').dock;
+        position=[x,.219,z,.51,.91,10];
+      }
+      list.push([name,position]);
+    }
+    list.push(['Red Barn',[0,3.41,1.12,.29,.193,19.1]]);
+    for(const id of ['feedmill','bakery','sugarmill','dairy','kitchen','loom']){
+      if(!G.S.buildings[id]?.owned)continue;
+      const spot=shops()[id]?.g?.position;if(!spot)continue;
+      list.push([G.BUILDINGS[id].n,[spot.x,2.07,spot.z,.126,id==='feedmill'||id==='bakery'||id==='sugarmill'?.61:.31,10.5]]);
+    }
+    list.push(['Farm Shop',[3.7,1.24,22.6,-.28,.241,10]]);
+    return list;
+  };
+  let index=0;
+  function tour(i){
+    visit('tour');
+    const all=destinations();
+    index=(i+all.length)%all.length;
+    const [name,position]=all[index];put(position,true);
+    stage.innerHTML=`<div class="trackTop">${icon('barn')}<div><small>Farm tour · ${index+1} of ${all.length}</small><strong>${name}</strong></div></div>${close}
+      <div class="survey">${button('west','‹ Back','line')+button('stay','Explore here','leaf')+button('east','Next ›','line')}</div>`;
+    stage.querySelector('[data-fair=east]').focus({preventScroll:true});
+  }
+
   function seek(i){
     visit('trail');stop=i;round=0;misses=0;
     put(trail[i][2],true);nextRound();
@@ -293,6 +335,9 @@ export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky
     if(!key)return;
     if(key==='close')return stage.open?leave():book.close();
     if(key==='back')return leave(true);
+    if(key==='tab-tour')return tour(index);
+    if(key==='east'||key==='west')return tour(index+(key==='east'?1:-1));
+    if(key==='stay'){viewpoint=null;leave();return}
     if(key==='fly')return takeFlight();
     if(key.startsWith('find'))return seek(Number(key.slice(4)));
     if(key.startsWith('tab-'))return journal(key.slice(4));
@@ -356,7 +401,7 @@ export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky
   let rideElapsed=0;
   return function update(dt,t){
     if(t-last>.22||last<0){last=t;if(!document.body.classList.contains('visiting'))sync()}
-    scenery(t,active,s.festive?medal:0);
+    district();scenery(t,active,s.festive?medal:0);
     if(tracked>=0&&crops.includes(pinned)&&!stage.open&&!book.open&&ready()&&plots[tracked]){
       const point=project('plot:'+tracked);
       mark.hidden=!point||point.x<0||point.y<0||point.x>innerWidth||point.y>innerHeight;
