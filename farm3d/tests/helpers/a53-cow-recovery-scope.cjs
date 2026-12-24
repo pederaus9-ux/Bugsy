@@ -14,7 +14,9 @@ entry.hunks.push(...delta.hunks);entry.afterSha256=delta.afterSha256;
 const phaseRaw=fs.readFileSync(path.join(__dirname,'../fixtures/a53-farmer-phase-scope.json'));
 assert.equal(sha(phaseRaw),'fad5865a0315031e407b4e285c2216a3b3bff44d646d89c9349a6b89b01d0d4e','Exact farmer phase scope');
 const phase=JSON.parse(phaseRaw);assert.equal(phase.schema,1);assert.equal(phase.file,'farm3d/farmer3d.js');assert(!scope.files[phase.file]);assert.equal(phase.hunks.length,1);scope.files[phase.file]=phase;
+const summer=require('./a54-scope.cjs');
 function normalizeA53CowRecovery(file,bytes){
+ if(summer.current(file,bytes))bytes=summer.previous(file,bytes);
  const full=file.startsWith('farm3d/')?file:'farm3d/'+file,entry=scope.files[full];
  if(!entry)return bytes;
  assert.equal(sha(bytes),entry.afterSha256,'Exact current A53 runtime: '+full);
@@ -22,4 +24,4 @@ function normalizeA53CowRecovery(file,bytes){
  assert.equal(sha(text),entry.beforeSha256,'Exact A53 predecessor: '+full);
  return Buffer.isBuffer(bytes)?Buffer.from(text):text;
 }
-module.exports={scope,sha,normalizeA53CowRecovery};
+module.exports={scope,sha,normalizeA53CowRecovery,summer};

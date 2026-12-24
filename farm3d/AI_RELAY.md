@@ -1,5 +1,11 @@
 # Sunny Acres AI Relay Protocol
 
+## A54 · Summer Fair production candidate · 2026-12-24
+
+Austin approved A54 with cache `sa3d-v95` for the live game after #122 merged. Base `c87c60420617d0f34c8475f5e5c6b5b2557a992a` serves v94. The production entry point uses the existing accounts and game module. Only the two protected files `index.html` and `sw.js` change. Summer assets live under `summer/` and `visual-maps/`. No preview session or alternate save code runs on the live site. Journal cosmetics stay on this device and are scoped to the active account or guest. The weather lens defaults to local conditions.
+
+The [art preparation](https://github.com/pederaus9-ux/Bugsy/actions/runs/51656338070) matched the public v94 HTML and worker before making the art. The [A54 receipt](tests/fixtures/a54-summer-fair.json) pins both complete files and every added runtime asset. Its inverse runs only for historical comparisons. Pages and installed browser checks require the new output. See the production PR from `codex/summer-fair-v95` for checks, merge authorization and deployment status. Old receipt files stay frozen. A disposable browser update exercises failed installation, successful replacement, the tour, graphics changes and offline reload with authored hands. Physical phone testing and live account testing are outside these checks.
+
 ## Summer Fair guest edition, 2026-12-24
 
 The owner requested an expanded premium redesign after the visual studio review in #121. [Summer Fair](tools/visual-studio/SUMMER-FAIR.md) is a playable offline and one-visit preview of the existing 3D farm. Branch `codex/sunny-acres-almanac` starts at `3446dd5bc43abcaee717f57d79c669bc826f6443`. It claims no registry entry, cache number, production authorization or change to a protected runtime file.

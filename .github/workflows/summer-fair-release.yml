@@ -1,0 +1,58 @@
+name: Summer Fair release checks
+on:
+  pull_request:
+    paths: ['farm3d/summer/**', 'farm3d/visual-maps/**', 'farm3d/tests/a54-*', '.github/workflows/summer-fair-release.yml']
+permissions:
+  contents: read
+concurrency:
+  group: summer-fair-checks-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        gate: [history, update]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: farm3d/tests
+      - name: Install local browser
+        if: matrix.gate == 'update'
+        run: ./node_modules/.bin/playwright install --with-deps chromium
+        working-directory: farm3d/tests
+      - name: Verify release runner
+        run: |
+          echo 'cdb1d4ad2da88964c10053ce34bfd3e269cb929fecb7e4d6314a864154c9656a  farm3d/tests/helpers/ci-isolated-runner.cjs' | sha256sum -c -
+      - name: Inspect historical cache references and syntax
+        if: matrix.gate == 'history'
+        run: |
+          sha256sum farm3d/index.html farm3d/sw.js farm3d/tests/fixtures/a54-summer-fair.json
+          for f in farm3d/summer/*.js; do node --check --input-type=module < "$f"; done
+          node -e 'let s=require("node:fs").readFileSync("farm3d/index.html","utf8");for(const m of s.matchAll(/<script type="module">([\s\S]*?)<\/script>/g))process.stdout.write(m[1])' | node --check --input-type=module
+      - name: Exact release scope, predecessors and unchanged performance contracts
+        if: matrix.gate == 'history'
+        run: |
+          result=0
+          for f in a54-summer-fair.test.cjs versions.test.mjs a53-final-scope.test.cjs a53-cow-recovery-scope.test.cjs a53-browser-cache-compatibility.test.cjs a53-installed-cow-cache.contract.test.cjs cow-recorded-preentry.test.cjs player-arm-attachment-integration.test.mjs a52-scope.test.cjs a52-browser-journey-scope.test.cjs perf-scope.test.mjs perf.test.mjs; do
+            echo "$f"
+            node farm3d/tests/helpers/ci-isolated-runner.cjs --receipt "$RUNNER_TEMP/$f.json" --timeout-ms 90000 -- node --test "farm3d/tests/$f" || result=1
+          done
+          node farm3d/tests/helpers/ci-isolated-runner.cjs --receipt "$RUNNER_TEMP/source.json" --timeout-ms 120000 -- node farm3d/tests/pages-package.verify.cjs --source-only || result=1
+          exit "$result"
+      - name: Installed v94, interrupted download, v95 update and offline reload
+        if: matrix.gate == 'update'
+        working-directory: farm3d/tests
+        run: node helpers/ci-isolated-runner.cjs --receipt "$RUNNER_TEMP/update.json" --timeout-ms 850000 -- node a54-installed.browser.cjs
+      - name: Project only the fixed update stage
+        if: always() && matrix.gate == 'update'
+        run: node -e 'const s=require("node:fs").readFileSync("farm3d/tests/a54-stage.txt","utf8");if(!/^(?:\d|10)$/.test(s))process.exit(1);console.log("Reached update stage "+s);'

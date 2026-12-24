@@ -18,6 +18,7 @@ const history = JSON.parse(raw);
 
 export function normalizePenScope(amendment, source) {
   // Exact new release inverse before unchanged historical guards; old fixtures retain their original chain.
+  if(cowRecovery.summer.current('index.html',source))source=cowRecovery.summer.previous('index.html',source);
   if(sha(source)===cowRecovery.scope.files['farm3d/index.html'].afterSha256)source=cowRecovery.normalizeA53CowRecovery('index.html',source);
   source=normalizeReleaseBlockerScope('index.html',source);
   assert(['A25', 'A26'].includes(amendment), 'Only the two approved historical guards');
