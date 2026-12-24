@@ -1,0 +1,199 @@
+name: Sunny Acres one-click review
+on:
+  push:
+    branches: [sunny-farmstead-play]
+    paths:
+      - '.github/workflows/sunny-quick-preview.yml'
+      - 'farm3d/preview/viewer.template'
+permissions: {}
+jobs:
+  prepare:
+    if: github.repository == 'pederaus9-ux/Bugsy' && github.ref == 'refs/heads/sunny-farmstead-play'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: farm3d/preview
+          fetch-depth: 1
+      - name: Fetch the portable archive and captures and verify the digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/pederaus9-ux/Bugsy/actions/artifacts/17792129579/zip > verified.zip
+          echo '757432bb7378a6ce9d4131e35c1a7ada3d2abbfb52e94fbc5a3ff28016b52490  verified.zip' | sha256sum -c -
+          # All three visual archives must come from the same run and head.
+          gh api repos/pederaus9-ux/Bugsy/actions/artifacts/17793750158/zip > before.zip
+          echo "9d4f0ad01aed5462f891fe014ed4b7dfe4d9017d9f261a4fa3702a9f641266d1  before.zip" | sha256sum -c -
+          gh api repos/pederaus9-ux/Bugsy/actions/artifacts/17791319963/zip > after.zip
+          echo "ca709c851a55ca22ef244c9df1baac5708315c3e420204183c70e31d154e670e  after.zip" | sha256sum -c -
+          gh api repos/pederaus9-ux/Bugsy/actions/artifacts/17792842411/zip > architecture.zip
+          echo "87a13a5b99a17b061f55884775568bd2ee5055a89da7cf2648581d896d094512  architecture.zip" | sha256sum -c -
+      - name: Prepare the static preview without running game code
+        run: |
+          python3 - <<'PY'
+          import zipfile, hashlib, base64, re
+          from pathlib import Path
+          folder=Path("farm3d/preview")
+          labels="overview barn field farmer cow horse sheep chicken dog cat third hands morning golden rain snow night noon close-farmer close-dog close-cat close-hen close-cow close-horse wide pens workshops close-sheep ui-overview overview silo trough mill grove grove-snow harvest horse-yard sheep-yard dairy-yard hen-house dog-basket cat-basket provisions cloth-and-milk market crossroads sheep-approach night-stable".split()
+          pictures=folder/"review"
+          pictures.mkdir(parents=True,exist_ok=True)
+          count=0
+          for name in ("before","after","architecture"):
+              with zipfile.ZipFile(name+".zip") as source:
+                  for i,shot in enumerate(labels):
+                      if i==29 or (i>=36)!=(name=="architecture"):
+                          continue
+                      for e in (("before","after") if name=="architecture" else (name,)):
+                          base=e+"-"+("ui.png" if shot=="ui-overview" else shot+".jpg")
+                          item,=[f for f in source.infolist() if f.filename.split("/")[-1]==base]
+                          assert 3000<item.file_size<3200000
+                          data=source.read(item)
+                          assert data[:2]==bytes.fromhex("ffd8") if i!=28 else data[:8]==bytes.fromhex("89504e470d0a1a0a")
+                          (pictures/(e+str(i)+(".png" if i==28 else ".jpg"))).write_bytes(data)
+                          count+=1
+          print("Full farm screenshots", count)
+          assert count==94
+          with zipfile.ZipFile("verified.zip") as pack:
+              text=pack.read("Sunny-Acres-after.html").decode("utf-8")
+              for f in ("THREE-LICENSE.txt","Poly-Haven.json"):
+                  (folder/f).write_bytes(pack.read(f))
+          assert not any(v in text for v in ["firebaseapp.com","discord.com/api/webhooks","fir-config-18b64","__proof="])
+          assert "sunny-studio-after-farm" in text
+          # Only this derivative of the tested offline file can run in the isolated preview frame.
+          # It cannot install a service worker, read a visitor's browser storage or contact the live game.
+          guard=r'location\.protocol\s*!==\s*"file:"'
+          text,n=re.subn(guard,'!(location.href==="about:srcdoc" && window.parent!==window)',text)
+          print("Guarded locations",n)
+          assert n>=2 and n<=4
+          text,n=re.subn(r'navigator\.serviceWorker\.register\(\s*"\./sw\.js"\s*\)',"void 0",text)
+          print("Removed worker registrations",n)
+          assert n==1 and "navigator.serviceWorker.register(" not in text
+          init="""<script>
+          (()=>{
+            if(location.href!=='about:srcdoc'||parent===window)return;
+            function volatileStorage(){
+              const data=new Map();
+              return {get length(){return data.size},getItem(k){return data.get(String(k))??null},
+               setItem(k,v){data.set(String(k),String(v))},removeItem(k){data.delete(String(k))},
+               clear(){data.clear()},key(i){return Array.from(data.keys())[i]??null}};
+            }
+            for(const name of ['sessionStorage','localStorage'])Object.defineProperty(window,name,{value:volatileStorage(),configurable:false});
+            const notifying=setInterval(()=>{if(window.__ready){parent.postMessage('sunny-preview-ready','*');clearInterval(notifying)}},160);
+          })();
+          </script>"""
+          text=text.replace("<head>","<head>"+init,1)
+          text=text.replace("default-src 'self';","default-src 'none';",1).replace("worker-src 'self' blob:","worker-src blob:",1)
+          assert "connect-src blob:" in text and "sunny-preview-ready" in text
+          raw=text.encode('utf-8')
+          (folder/"farm.txt").write_bytes(raw)
+          sri=base64.b64encode(hashlib.sha256(raw).digest()).decode("ascii")
+          shell=(folder/"viewer.template").read_text()
+          assert shell.count("__SRI__")==1
+          (folder/"index.html").write_text(shell.replace("__SRI__",sri))
+          (folder/"robots.txt").write_text("User-agent: *\nDisallow: /\n")
+          print('HTML bytes',len(raw),'Integrity',sri)
+          PY
+      - name: Collect twelve credited Wikimedia Commons thumbnails for the review page only
+        run: |
+          fetch_photo(){
+            key="$1"
+            shift
+            for source in "$@"; do
+              if curl --fail --silent --show-error --max-filesize 650000 --max-time 14 --user-agent 'SunnyAcresReferenceBoard/1.0 (https://github.com/pederaus9-ux/Bugsy)' "$source" -o ref.jpg; then
+                if python3 -c "from pathlib import Path; d=Path('ref.jpg').read_bytes(); assert 1000<len(d)<650000 and d[:2]==bytes.fromhex('ffd8') and d[-2:]==bytes.fromhex('ffd9')"; then
+                  cp ref.jpg "farm3d/preview/review/$key.jpg"
+                  echo "$key is ready"
+                  return 0
+                fi
+              fi
+            done
+            echo "$key needs a direct source link"
+          }
+          fetch_photo "ref36" "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/Beautiful_Post_and_Beam_Horse_Barn.JPG/330px-Beautiful_Post_and_Beam_Horse_Barn.JPG" "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Beautiful_Post_and_Beam_Horse_Barn.JPG/330px-Beautiful_Post_and_Beam_Horse_Barn.JPG"
+          fetch_photo "ref38" "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Dairy_Farm_with_Two_Silos_-_panoramio.jpg/330px-Dairy_Farm_with_Two_Silos_-_panoramio.jpg" "https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Dairy_Farm_with_Two_Silos_-_panoramio.jpg/330px-Dairy_Farm_with_Two_Silos_-_panoramio.jpg"
+          fetch_photo "ref37" "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Small_stone_barn_in_field_on_east_side_of_Hargill_Lane_-_geograph.org.uk_-_8391929.jpg/960px-Small_stone_barn_in_field_on_east_side_of_Hargill_Lane_-_geograph.org.uk_-_8391929.jpg" "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Small_stone_barn_in_field_on_east_side_of_Hargill_Lane_-_geograph.org.uk_-_8391929.jpg/960px-Small_stone_barn_in_field_on_east_side_of_Hargill_Lane_-_geograph.org.uk_-_8391929.jpg"
+          fetch_photo "ref39" "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/Backyard_chicken_coop_with_green_roof.jpg/330px-Backyard_chicken_coop_with_green_roof.jpg" "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Backyard_chicken_coop_with_green_roof.jpg/330px-Backyard_chicken_coop_with_green_roof.jpg"
+          fetch_photo "ref42" "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Boulangerie-p%C3%A2tisserie_rue_Timbaud.jpg/250px-Boulangerie-p%C3%A2tisserie_rue_Timbaud.jpg" "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Boulangerie-p%C3%A2tisserie_rue_Timbaud.jpg/250px-Boulangerie-p%C3%A2tisserie_rue_Timbaud.jpg"
+          fetch_photo "ref22" "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Prim%27Holstein_head.jpg/330px-Prim%27Holstein_head.jpg" "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Prim%27Holstein_head.jpg/330px-Prim%27Holstein_head.jpg"
+          fetch_photo "ref23" "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Horse_Profile.JPG/330px-Horse_Profile.JPG" "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/Horse_Profile.JPG/330px-Horse_Profile.JPG"
+          fetch_photo "ref27" "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Suffolk_closeup_Flanders.jpg/330px-Suffolk_closeup_Flanders.jpg" "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Suffolk_closeup_Flanders.jpg/330px-Suffolk_closeup_Flanders.jpg"
+          fetch_photo "ref21" "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Buff_Orpington.JPG/330px-Buff_Orpington.JPG" "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Buff_Orpington.JPG/330px-Buff_Orpington.JPG"
+          fetch_photo "ref19" "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Golden_Retriever_standing_Tucker.jpg/330px-Golden_Retriever_standing_Tucker.jpg" "https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Golden_Retriever_standing_Tucker.jpg/330px-Golden_Retriever_standing_Tucker.jpg"
+          fetch_photo "ref20" "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Tabby_cat_portrait.jpg/330px-Tabby_cat_portrait.jpg" "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Tabby_cat_portrait.jpg/330px-Tabby_cat_portrait.jpg"
+          fetch_photo "ref18" "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Overalls_on_farmer%2C_Grundy_County%2C_Iowa_8a05969v.jpg/330px-Overalls_on_farmer%2C_Grundy_County%2C_Iowa_8a05969v.jpg" "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Overalls_on_farmer%2C_Grundy_County%2C_Iowa_8a05969v.jpg/330px-Overalls_on_farmer%2C_Grundy_County%2C_Iowa_8a05969v.jpg"
+          cat > farm3d/preview/review/credits.txt <<'CREDITS'
+          Timber stable — Vermont Timber Works Inc.
+          https://commons.wikimedia.org/wiki/File%3ABeautiful_Post_and_Beam_Horse_Barn.JPG
+          CC BY-SA 3.0  https://creativecommons.org/licenses/by-sa/3.0/
+          Unmodified Wikimedia Commons thumbnail.
+          
+          Wisconsin dairy — Corey Coyle
+          https://commons.wikimedia.org/wiki/File%3ADairy_Farm_with_Two_Silos_-_panoramio.jpg
+          CC BY 3.0  https://creativecommons.org/licenses/by/3.0/
+          Unmodified Wikimedia Commons thumbnail.
+          
+          Small stone barn in field on east side of Hargill Lane — Roger Templeman
+          https://commons.wikimedia.org/wiki/File%3ASmall_stone_barn_in_field_on_east_side_of_Hargill_Lane_-_geograph.org.uk_-_8391929.jpg
+          CC BY-SA 2.0  https://creativecommons.org/licenses/by-sa/2.0/
+          Unmodified Wikimedia Commons thumbnail.
+          
+          Garden coop — Josh Larios
+          https://commons.wikimedia.org/wiki/File%3ABackyard_chicken_coop_with_green_roof.jpg
+          CC BY-SA 2.0  https://creativecommons.org/licenses/by-sa/2.0/
+          Unmodified Wikimedia Commons thumbnail.
+          
+          Provençal bakery — Thomon
+          https://commons.wikimedia.org/wiki/File%3ABoulangerie-p%C3%A2tisserie_rue_Timbaud.jpg
+          CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0/
+          Unmodified Wikimedia Commons thumbnail.
+          
+          Holstein — Tsaag Valren
+          https://commons.wikimedia.org/wiki/File%3APrim%27Holstein_head.jpg
+          CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0/
+          Unmodified Wikimedia Commons thumbnail.
+          
+          Horse profile — MarkBuckawicki
+          https://commons.wikimedia.org/wiki/File%3AHorse_Profile.JPG
+          CC0 1.0  https://creativecommons.org/publicdomain/zero/1.0/
+          Unmodified Wikimedia Commons thumbnail.
+          
+          Suffolk sheep — agriflanders
+          https://commons.wikimedia.org/wiki/File%3ASuffolk_closeup_Flanders.jpg
+          CC BY-SA 2.0  https://creativecommons.org/licenses/by-sa/2.0/
+          Unmodified Wikimedia Commons thumbnail.
+          
+          Orpington hen — Smudger94
+          https://commons.wikimedia.org/wiki/File%3ABuff_Orpington.JPG
+          CC BY-SA 3.0  https://creativecommons.org/licenses/by-sa/3.0/
+          Unmodified Wikimedia Commons thumbnail.
+          
+          Golden retriever — Edward
+          https://commons.wikimedia.org/wiki/File%3AGolden_Retriever_standing_Tucker.jpg
+          CC BY 2.0  https://creativecommons.org/licenses/by/2.0/
+          Unmodified Wikimedia Commons thumbnail.
+          
+          Tabby — Wikipedbeing
+          https://commons.wikimedia.org/wiki/File%3ATabby_cat_portrait.jpg
+          CC BY 3.0  https://creativecommons.org/licenses/by/3.0/
+          Unmodified Wikimedia Commons thumbnail.
+          
+          Field workwear — John Vachon
+          https://commons.wikimedia.org/wiki/File%3AOveralls_on_farmer%2C_Grundy_County%2C_Iowa_8a05969v.jpg
+          Public domain (US)  https://commons.wikimedia.org/wiki/File%3AOveralls_on_farmer%2C_Grundy_County%2C_Iowa_8a05969v.jpg#Licensing
+          Unmodified Wikimedia Commons thumbnail.
+          CREDITS
+      - name: Store only the preview on its dedicated branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- farm3d/preview/{farm.txt,index.html,robots.txt,THREE-LICENSE.txt,Poly-Haven.json}
+          git add -- farm3d/preview/review/
+          git diff --staged --stat
+          if ! git diff --staged --quiet; then
+            git commit -m 'Create the disposable Sunny Acres browser preview'
+            git push origin HEAD:refs/heads/sunny-farmstead-play
+          fi
