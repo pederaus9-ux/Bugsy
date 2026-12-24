@@ -1,0 +1,39 @@
+name: Localize Summer Fair browser regressions
+on:
+  push:
+    branches: [codex/summer-fair-inspection]
+    paths: ['.github/workflows/fair-browser.yml','farm3d/tests/summer-phase.cjs']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [0,1]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - working-directory: farm3d/tests
+        run: npm ci --ignore-scripts --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Run original probes against synthetic guests
+        working-directory: farm3d/tests
+        run: |
+          echo 'cdb1d4ad2da88964c10053ce34bfd3e269cb929fecb7e4d6314a864154c9656a  helpers/ci-isolated-runner.cjs' | sha256sum -c -
+          node helpers/ci-isolated-runner.cjs --receipt "$RUNNER_TEMP/receipt.json" --timeout-ms 1200000 -- node summer-phase.cjs ${{matrix.suite}}
+      - name: Show fixed public test positions
+        if: always()
+        run: |
+          node - <<'JS'
+          const s=require('node:fs').readFileSync('farm3d/tests/summer-phase.json','utf8');
+          if(s.length>512)throw Error('size');
+          const a=JSON.parse(s);if(!Array.isArray(a)||a.length>8||a.some(r=>!Array.isArray(r)||r.length!==4||r.some(n=>!Number.isInteger(n)||n<0||n>2000)))throw Error('invalid');
+          console.log('PROBE POSITIONS',JSON.stringify(a));
+          JS
