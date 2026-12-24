@@ -148,11 +148,11 @@ async function run(variant,benchOnly=false){
     for(const id of ['farmer','dog','cat','hen','cow','horse','sheep']){
       await capture('close-'+id,{close:id==='hen'?'chicken':id});
     }
-    await capture('silo',{pos:[10.3,7,7.3],at:[6.2,5.6,-3.5]});
+    await capture('silo',{pos:[11.53,7.48,9.58],at:[6.2,5.61,-3.5]});
     await capture('trough',{pos:[9.21,2.23,8.03],at:[8,.69,6.2]});
-    await capture('mill',{pos:[8.7,2.38,16.75],at:[6.51,1.85,14.32]});
-    await capture('grove',{pos:[-12,1.85,10.35],at:[-8.9,3.46,4.03],season:'summer',preset:'noon'});
-    await capture('grove-snow',{pos:[-12,1.85,10.35],at:[-8.9,3.46,4.03],season:'winter',preset:'snow'});
+    await capture('mill',{pos:[19.26,2.53,17.65],at:[15.08,1.78,14.34]});
+    await capture('grove',{pos:[-13.13,2.12,12.12],at:[-8.9,3.58,4.03],season:'summer',preset:'noon'});
+    await capture('grove-snow',{pos:[-13.13,2.12,12.12],at:[-8.9,3.58,4.03],season:'winter',preset:'snow'});
     await capture('harvest',{pos:[-22,3.93,17],at:[-6,2,2],season:'fall',preset:'golden'});
     await capture('third',{season:'summer',preset:'noon'});await capture('hands');
     const labels='overview barn field farmer cow horse sheep chicken dog cat third hands morning golden rain snow night noon close-farmer close-dog close-cat close-hen close-cow close-horse wide pens workshops close-sheep ui-overview overview silo trough mill grove grove-snow harvest'.split(' ');

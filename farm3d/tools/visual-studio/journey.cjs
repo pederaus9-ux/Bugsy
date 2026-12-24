@@ -156,13 +156,17 @@ async function mobile(browser,url,label,replaceWorker){
     result.changedPreset=true;
     const source=['hud','tools','first','stride','offline','graphics'].map(n=>fs.readFileSync(path.join(out,label+'-'+n+'.png')).toString('base64'));
     const review=await page.evaluate(async images=>{
-      const canvas=document.createElement('canvas');canvas.width=1110;canvas.height=810;
+      const canvas=document.createElement('canvas');canvas.width=888;canvas.height=648;
       const ctx=canvas.getContext('2d');
       for(const [i,data] of images.entries()){
         const img=new Image();img.src='data:image/png;base64,'+data;await img.decode();
-        ctx.drawImage(img,i%2*555,Math.floor(i/2)*270,555,270);
+        ctx.drawImage(img,i%2*444,Math.floor(i/2)*216,444,216);
       }
-      return canvas.toDataURL('image/jpeg',.84).split(',')[1];
+      for(const quality of [.76,.67,.57,.45]){
+        const jpeg=canvas.toDataURL('image/jpeg',quality).split(',')[1];
+        if(jpeg.length*3/4<215000)return jpeg;
+      }
+      throw Error('Thumbnail outside review budget');
     },source);
     fs.writeFileSync(path.join(out,'mobile-sheet0.jpg'),Buffer.from(review,'base64'));
   }

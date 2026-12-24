@@ -52,23 +52,24 @@ export function windbreak(scene,foliage){
   const r=randomStream(851),p=[],n=[],uv=[],colors=[],idx=[];
   const g=new T.BufferGeometry();
   for(let i=0;i<34;i++){
-    const a=(i+.4*r())*Math.PI*2/34,depth=82+r()*32,h=7+r()*9;
-    for(let j=0;j<10+r()*6;j++){
-      const angle=a+(r()-.5)*.29,d=depth+r()*16;
+    const a=(i+.4*r())*Math.PI*2/34,depth=89+r()*32,h=5.2+r()*6.8;
+    const density=6+Math.floor(r()*11),spread=.22+r()*.26;
+    for(let j=0;j<density;j++){
+      const angle=a+(r()-.5)*spread,d=depth+r()*16;
       const x=d*Math.sin(angle),z=d*Math.cos(angle),height=h*(.59+r()*.57);
-      const levels=8,lean=(r()-.5)*.084;
+      const levels=8,lean=(r()-.5)*.132,broad=r()>.66;
       for(let k=0;k<levels;k++){
-        const f=k/(levels-1),w=(.262-f*.217)*height*(.8+r()*.36);
+        const f=k/(levels-1),w=(broad?.39-.21*f+.099*Math.sin(f*3.14):.337-f*.249)*height*(.86+r()*.34);
         for(let side=0;side<3;side++){
           const phi=side*1.0472+.49*k+r()*.46,c=Math.cos(phi),s=Math.sin(phi);
-          const b=p.length/3,green=.45+r()*.46;
+          const b=p.length/3,green=.26+r()*.34;
           for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){
             const half=(2*u-1)*w*(1-v*.53);
             p.push(x+half*c+lean*f*height,(.98*f+.32*v)*height-2,z+half*s);
             n.push(Math.sin(phi)*.42,.8,-Math.cos(phi)*.42);
             uv.push(u,v);
             const tint=green*(.65+.28*v+.12*f);
-            colors.push(tint*.42,tint*.72,tint*.74);
+            colors.push(tint*.48,tint*.57,tint*.73);
           }
           idx.push(b,b+1,b+2,b,b+2,b+3);
         }

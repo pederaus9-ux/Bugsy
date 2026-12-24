@@ -137,7 +137,8 @@ export function fieldMaterials({M,ground,renderer,leafMat,grass,windU}){
   };
 }
 export function water(m){
-  m.metalness=.22;m.envMapIntensity=1.32;
+  m.metalness=.16;m.envMapIntensity=1.45;m.roughness=.12;
+  m.color.lerp(new T.Color(0x33685b),.59);
   m.customProgramCacheKey=()=> 'wind-water';
   m.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,day);
@@ -145,7 +146,8 @@ export function water(m){
     sh.fragmentShader='varying vec3 wPosition; uniform float stTime; uniform vec3 stSeason;\n'+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       vec2 rip=wPosition.xz;
       vec2 waves=sin(rip*vec2(26.,41.)+stTime*vec2(1.8,2.3))+cos(rip.yx*19.-stTime);
-      normal=normalize(normal+mat3(viewMatrix)*vec3(waves.x,0.,waves.y)*.041*(1.-stSeason.z));
+      normal=normalize(normal+mat3(viewMatrix)*vec3(waves.x,0.,waves.y)*.057*(1.-stSeason.z));
+      diffuseColor.rgb+=.038*pow(abs(waves.x*waves.y)*.28,3.);
       float glancing=1.-abs(dot(normal,normalize(vViewPosition)));
       diffuseColor.rgb+=vec3(.09,.16,.21)*pow(glancing,3.);
     `);
