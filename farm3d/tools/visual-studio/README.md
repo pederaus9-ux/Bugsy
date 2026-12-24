@@ -1,5 +1,7 @@
 # Sunny Acres 3D · Visual studio
 
+**[Open the new Summer Fair edition](SUMMER-FAIR.md)** for the expanded guest build. The gallery and ZIP below document the first visual review in #121.
+
 [Open the comparison gallery and timing report](review/README.md) · [Download the verified preview ZIP](https://github.com/pederaus9-ux/Bugsy/actions/runs/51627462957/artifacts/17785590896)
 
 This branch builds a **disposable edition of the existing game**. Start with the [branch runs](https://github.com/pederaus9-ux/Bugsy/actions/workflows/sunny-visual-proof.yml?query=branch%3Acodex%2Fsunny-acres-visual-studio-20261224). Download **Sunny-Acres-offline-preview**, extract the archive, and open **Sunny-Acres-after.html** in a WebGL 2 browser. The farm is separate from the live game. Settings → Graphics → Maximum enables the full crop meshes, anisotropic sampling, a denser shadow map, and depth-based contact shading. The initial Auto setting remains available on all devices.
