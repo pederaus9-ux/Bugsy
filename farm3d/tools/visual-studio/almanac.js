@@ -53,8 +53,8 @@ function ledger(G){
   save();
   return {s,save,progress};
 }
-export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky,preset,project}){
-  const scenery=fairground({G,scene,preset}),ledgerData=ledger(G);
+export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky,preset,project,foliage}){
+  const scenery=fairground({G,scene,preset,foliage}),ledgerData=ledger(G);
   const {s,progress,save}=ledgerData;
   const launcher=add('button','almanacLaunch'),pin=add('button','fairPin'),book=add('dialog','almanac'),stage=add('dialog','fairStage');
   const notice=add('div','fairNotice'),mark=add('div','fairSpot');

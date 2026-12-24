@@ -11,7 +11,15 @@ module.exports=async function festival(browser,url,checkpoint,result){
   p.on('request',r=>{if(/^https?:/.test(r.url()))result.external++});
   p.on('console',m=>{if(/content security policy|shader error|gl_invalid/i.test(m.text()))result.blocked++});
   const ready=async()=>p.waitForFunction(()=>window.__ready&&!document.querySelector('#loading'),null,{timeout:120000});
+  const settled=async()=>{
+    await p.evaluate(async()=>{
+      const dialog=document.querySelector('#almanac[open]');
+      if(dialog)await Promise.allSettled(dialog.getAnimations().filter(a=>a.effect.getComputedTiming().iterations!==Infinity).map(a=>a.finished));
+      await new Promise(requestAnimationFrame);
+    });
+  };
   const img=async(name,plate)=>{
+    await settled();
     const b=await p.screenshot({type:'jpeg',quality:81});
     fs.writeFileSync(path.join('visual-evidence','fair-'+name+'.jpg'),b);
     if(plate)fs.writeFileSync(path.join('visual-evidence','mobile-sheet'+plate+'.jpg'),b);
@@ -19,8 +27,16 @@ module.exports=async function festival(browser,url,checkpoint,result){
   async function tap(sel){
     const node=p.locator(sel);
     await node.waitFor({state:'visible'});
-    const r=await node.boundingBox();
-    assert(r.width>=43.9&&r.height>=41.9&&r.x>=0&&r.y>=0&&r.x+r.width<=741&&r.y+r.height<=361,sel);
+    await node.evaluate(async el=>{
+      const book=el.closest('dialog');
+      if(book)await Promise.allSettled(book.getAnimations().filter(a=>a.effect.getComputedTiming().iterations!==Infinity).map(a=>a.finished));
+    });
+    await node.scrollIntoViewIfNeeded();
+    const r=await node.boundingBox(),v=p.viewportSize();
+    if(!r||r.width<43.9||r.height<41.9||r.x<-.1||r.y<-.1||r.x+r.width>v.width+1||r.y+r.height>v.height+1){
+      checkpoint('bounds',{where:sel.replace(/[^a-z0-9]/gi,''),rect:r&&[r.x,r.y,r.width,r.height].map(Math.round),screen:[v.width,v.height]});
+      await img('bounds',5);assert.fail(sel);
+    }
     await node.tap();
   }
   const action=key=>tap('[data-fair="'+key+'"]:visible');
@@ -36,9 +52,10 @@ module.exports=async function festival(browser,url,checkpoint,result){
   const initial=await save();
   checkpoint('fair-open');
   await tap('#almanacLaunch');
+  await p.waitForSelector('#almanac[open] .locations');
   await img('journal',1);
-  await action('tab-fair');await img('prizes',2);
-  await action('tab-baskets');await img('baskets');
+  await action('tab-fair');await p.waitForSelector('#almanac .prizes');await img('prizes',2);
+  await action('tab-baskets');await p.waitForSelector('.basketList');await img('baskets');
   await action('crop-wheat');await p.waitForSelector('#fairSpot');
   await tap('#almanacLaunch');
   await action('tab-fair');await action('unpin');await action('unpin');
@@ -109,10 +126,14 @@ module.exports=async function festival(browser,url,checkpoint,result){
   assert.equal(await p.evaluate(()=>__dbg.G.THEME.season),'summer');
   checkpoint('fair-dark',{reload:true});
   await tap('#almanacLaunch');await action('tab-sky');await action('sky-local');
+  checkpoint('fair-compact');
   await p.setViewportSize({width:640,height:320});
+  await p.waitForFunction(()=>innerWidth===640&&innerHeight===320);
   await tap('#almanacLaunch');await action('tab-daily');
   await img('compact');
+  checkpoint('compact-close');
   await tap('#almanac .fairClose');
+  checkpoint('compact-barn');
   await tap('#preview-barn-launch');await img('barnMenu');
   assert.equal(result.external+result.errors+result.blocked,0);
   await c.close();

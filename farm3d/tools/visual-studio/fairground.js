@@ -42,28 +42,98 @@ function atelier(){
   }
   return {part,oval,box,shaft,cone,cast};
 }
-function windmill(scene,b,rand){
+function ridge(island,b,rand,foliage){
+  const {part,box,shaft,cast}=b;
+  const height=(x,z)=>{
+    const r=Math.hypot(x*.74,z);
+    return 7-.009*r*r+Math.min(1,r*.076)*(.42*Math.sin(.34*x+.36*z)+.36*Math.cos(.33*z-.16*x));
+  };
+  const path=z=>Math.sin((z-4)*.31)*Math.min(6,z*.38)+.24*Math.max(0,z-5);
+  const geo=new T.PlaneGeometry(100,78,135,115);geo.rotateX(-Math.PI/2);
+  const p=geo.attributes.position,c=new T.Color(),palette=[];
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),z=p.getZ(i),y=height(x,z),d=Math.abs(x-path(z));
+    p.setY(i,y);
+    const patch=Math.sin(x*.34+z*.24)+Math.sin(z*.91+x*.4)*.55+rand()*.72;
+    const wheat=(x<-10||x>14)&&z<13&&z>-15;
+    c.set(wheat?(Math.sin(z*3+x*.28)>.1?0xb99b48:0xd2aa5b):patch>1?0x7b994c:patch>.1?0x6e9346:0x588240);
+    if(Math.hypot(x,z)<5.3||z>0&&d<1.5+rand()*.28)c.set(d<.56?0xab915d:0xcfaf73);
+    palette.push(c.multiplyScalar(.73+rand()*.34).clone());
+  }
+  geo.computeVertexNormals();
+  part(geo,i=>palette[i],0,0,0);
+  // The cart track descends from the actual doorway. Post tops follow the slope.
+  for(const side of [-1,1]){
+    let prev=null;
+    for(let i=0;i<17;i++){
+      const z=5+i*1.46,x=path(z)+side*2.1,y=height(x,z);
+      box(0x4a372d,x,y+.57,z,.106,1.32,.116);
+      if(prev)for(const h of [.48,1.01])shaft(0x906844,[prev.x,prev.y+h,prev.z],[x,y+h,z],.096);
+      prev={x,y,z};
+    }
+  }
+  for(let i=0;i<2;i++){
+    const x=i?11:-9,z=i?-6:-4.5,y=height(x,z),s=i?.84:1;
+    box(0x975344,x,y+.88,z,5.1*s,3.5,3.48);
+    for(const k of [-1,1]){
+      box(0x71362e,x,y+3.14,z+k,5.8*s,.2,2.45,[k*.45,0,0]);
+      for(let j=0;j<3;j++)box(0x524336,x+k*1.32*s,y+1.28+j*.35,z+1.749,.86,.29,.08);
+    }
+    box(0xf5dcbc,x,y+2.58,z+1.77,5.2*s,.13,.14);
+    box(0x543328,x,y+1.15,z+1.76,1.23,2.34,.11);
+    box(0x614e45,x+1.29,y+3.87,z, .45,1.7,.47);
+  }
+  const xyz=[],normal=[],uv=[],rgb=[],idx=[];
+  const card=(x,y,z,width,hue,w,a)=>{
+    const q=xyz.length/3,cos=Math.cos(a),sin=Math.sin(a);
+    for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){
+      const half=(u*2-1)*width*(1-v*.34);
+      xyz.push(x+cos*half,y+w*v,z+sin*half);
+      normal.push(.52*sin,.78,-.52*cos);uv.push(u,v);
+      const shade=hue*(.57+.43*v);
+      rgb.push(.45*shade,.64*shade,.47*shade);
+    }
+    idx.push(q,q+1,q+2,q+2,q+3,q);
+  };
+  for(let i=0;i<154;i++){
+    const x=(rand()-.5)*91,z=rand()*37-21;
+    if((Math.abs(x)<16&&z>1)||Math.abs(x)<6||((Math.abs(x)<15)&&z>-12))continue;
+    const h=rand()*7+2.2,y=height(x,z),factor=.46+rand()*.44,broad=i%3===1;
+    box(0x543d2b,x,y+.33*h,z,.036*h,h*.78,.038*h);
+    for(let k=0;k<6;k++){
+      const f=k/6,r=h*(broad?.27:.32-f*.22)*(.91+rand()*.22);
+      for(let j=0;j<3;j++)card(x+rand()*.72,y+h*(.23+f*.63),z+rand()*.72,r,factor,h*.4,j*1.047+.37*k+rand()*.37);
+    }
+  }
+  for(let i=0;i<860;i++){
+    const x=(rand()-.5)*56,z=rand()*29-6,d=Math.abs(x-path(z));
+    if(d<1.7||Math.hypot(x,z)<6.1)continue;
+    const f=.43+rand()*.7,y=height(x,z);
+    card(x,y-.08,z,.71*f,.88,.86*f,rand()*Math.PI);
+    card(x,y-.08,z,.72*f,.95,.82*f,rand()*Math.PI);
+    if(i%2===0)continue;
+    for(let j=0;j<3;j++)box([0xffc553,0xc6584d,0xffe7b9,0x9879b7][i%4],x+.25*rand(),y+f*(.62+.41*rand()),z+rand()*.26,.115,.135,.133);
+  }
+  const leaves=new T.BufferGeometry();
+  for(const [key,value,n]of [['position',xyz,3],['normal',normal,3],['uv',uv,2],['color',rgb,3]])
+    leaves.setAttribute(key,new T.Float32BufferAttribute(value,n));
+  leaves.setIndex(idx);
+  const hedges=new T.Mesh(leaves,new T.MeshLambertMaterial({vertexColors:true,map:foliage.map,alphaTest:.4,side:T.DoubleSide}));
+  hedges.name='Foxglove hedges';hedges.raycast=()=>{};island.add(hedges);
+  cast(island,'Wheat, pasture and cart track');
+}
+function windmill(scene,b,rand,foliage){
   const {oval,shaft,box,cone,cast,part}=b;
-  const bud=new T.SphereGeometry(1,5,3),grove=new T.SphereGeometry(1,8,5);
   const wood=0x573a2c,lime=0xfff0c9,iron=0x2b4249,copper=0x44716c,tile=0xbb5039;
   const island=new T.Group();
   island.name='Foxglove Ridge';island.position.set(-43,0,-156);island.rotation.y=.23;scene.add(island);
   // No solid structure or obstacle inside the live farm's 109 m placement boundary.
-  oval(0x7c9d51,0,-7,0,51,14,36);
-  oval(0x5b8649,25,-4,-29,92,10,29);
-  oval(0x75934b,-38,-6,-39,56,15,31);
-  for(let i=0;i<98;i++){
-    const x=(.5-rand())*89,z=rand()*29-18;
-    if(Math.abs(x)<7||Math.abs(x)<17&&z>1)continue;
-    const y=-7+14*Math.sqrt(Math.max(0,1-(x/51)**2-(z/36)**2)),h=2.7+rand()*5.5;
-    box(wood,x,y+h*.26,z,.23,h*.6,.26);
-    for(let j=0;j<4;j++)part(grove,[0x395934,0x527638,0x89983c,0x597948][i%4],x+rand()-.5,y+h*(.5+j*.108),z+rand()-.5,h*.19,h*.28,h*.22);
-  }
-  for(let i=0;i<300;i++){
-    const a=rand()*tau,r=5+rand()*11,x=Math.cos(a)*r,z=Math.sin(a)*r;
-    part(bud,[0xb68aa8,0x759934,0xd6a030,0xfff1d6,0x64812f][i%5],x,-6.9+14*Math.sqrt(1-(x/51)**2-(z/36)**2),z,.17,.22+rand()*.3,.15);
-  }
-  cast(island,'Ridge tree line');
+  ridge(island,b,rand,foliage);
+  box(wood,0,8.41,4.31,1.89,3.12,.56);
+  for(const x of [-1,1])box(lime,x*.94,8.44,4.56,.15,3.17,.16);
+  for(let k=-3;k<=3;k++)box(0x7b4631,k*.234,8.37,4.61,.204,2.94,.095);
+  for(const y of [7.6,9.46])box(iron,0,y,4.67,1.69,.13,.086);
+  box(lime,0,10.02,4.57,2.15,.19,.28);
   cone(0xb9a386,3.95,4.42,3.7,8.36,32);cone(lime,2.48,3.96,9.9,15.12,32);
   for(let i=0;i<32;i++){
     const a=tau*i/32,s=Math.sin(a),c=Math.cos(a);
@@ -243,10 +313,10 @@ function swifts(scene,b){
     });
   };
 }
-export function fairground({scene,G,preset}){
+export function fairground({scene,G,preset,foliage}){
   let seed=184721;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
-  const b=atelier(),rotor=windmill(scene,b,random),flags=garlands(scene,b);
+  const b=atelier(),rotor=windmill(scene,b,random,foliage),flags=garlands(scene,b);
   const flowers=verge(scene,random),garden=espalier(scene,b,random),birds=swifts(scene,b),badge=crest(scene,b);
   const fleet=[balloon(scene,b,[0xa32e23,0xe65035,0xffefe2,0xffcf73],-31,15,-48),
     balloon(scene,b,[0x256664,0x4da7a2,0xffecb4,0xffce68],-2,23,-71),

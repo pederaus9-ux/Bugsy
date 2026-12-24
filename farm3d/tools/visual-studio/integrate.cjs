@@ -107,7 +107,7 @@ module.exports=({html,game,sw,once,out,ns})=>{
     'weatherSeason = G.THEME.season;\n  seasonalLeaves.setSeason(fairSky?(fairSky==="snow"?"winter":"summer"):G.THEME.season);');
   patch('setPreset(qs.get("preset") || G.lookNow());','setPreset(fairSky || qs.get("preset") || G.lookNow());');
   before('bootStep("drawing the first picture");',
-    'const fair=almanac({G,scene,cam,view,plots,project:key=>GV.screenPos(key),preset:()=>P,ready:()=>!walk&&!editMode&&!wardrobeOn&&!visiting&&!animalPenEditing&&!photoMode&&!intro&&!G.panel,focus:focusOn,openSeeds,sky:()=>fairSky,setSky:name=>{fairSky=name==="local"?null:name;setPreset(fairSky||G.lookNow());}});');
+    'const fair=almanac({G,scene,cam,view,plots,foliage:leafMat,project:key=>GV.screenPos(key),preset:()=>P,ready:()=>!walk&&!editMode&&!wardrobeOn&&!visiting&&!animalPenEditing&&!photoMode&&!intro&&!G.panel,focus:focusOn,openSeeds,sky:()=>fairSky,setSky:name=>{fairSky=name==="local"?null:name;setPreset(fairSky||G.lookNow());}});');
   after('studio.update(dt,t);','fair(dt,t);');
   patch('dur:5200, done, to, from:{yaw:to.yaw + 2.4, pitch:1.1, dist:68, target:to.target.clone().add(new THREE.Vector3(-8, 0, -6))}',
     'dur:7200, done, to, from:{yaw:.33, pitch:.125, dist:22, target:new THREE.Vector3(-6,3.25,4)}');

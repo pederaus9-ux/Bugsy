@@ -271,6 +271,6 @@ async function main(){
   }finally{await browser.close()}
 }
 main().catch(e=>{
-  checkpoint(result.stage,{line:+(e.stack.match(/journey\.cjs:(\d+)/)?.[1]||0),packLine:+(e.stack.match(/pack\.cjs:(\d+)/)?.[1]||0),timeout:e.name==='TimeoutError'});
+  checkpoint(result.stage,{fairLine:+(e.stack.match(/festival\.cjs:(\d+)/)?.[1]||0),line:+(e.stack.match(/journey\.cjs:(\d+)/)?.[1]||0),packLine:+(e.stack.match(/pack\.cjs:(\d+)/)?.[1]||0),timeout:e.name==='TimeoutError'});
   process.exitCode=1;
 });
