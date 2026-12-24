@@ -1,5 +1,13 @@
 # Sunny Acres AI Relay Protocol
 
+## Visual review branch, 2026-12-24
+
+The owner requested an isolated 3D art overhaul, a working preview, measurements and a PR. Only the generated disposable game in [Visual studio](tools/visual-studio/README.md) uses these changes. Baseline `9e6f2763dd7781b761ccaef2f2cfa680d57b4783` has `sa3d-v94`. Branch `codex/sunny-acres-visual-studio-20261224` claims no amendment or cache number. The 2D game, source runtime, frozen evidence, version registries and existing CI gates are unchanged.
+
+The GitHub-hosted workflow generates the offline review file and captures inside the existing isolated runner. Earlier evidence includes [performance and version tests](https://github.com/pederaus9-ux/Bugsy/actions/runs/51619992932), [portable and installed guest reloads](https://github.com/pederaus9-ux/Bugsy/actions/runs/51623333286) and [character and preset comparisons](https://github.com/pederaus9-ux/Bugsy/actions/runs/51625236278). See the draft PR for the matching final build, measurements and any outstanding failures. These runs cover synthetic profiles and software rendering only.
+
+The requested handoff ends at visual review. No real saves, user PC, deployment, live account or branch cleanup is involved. The coordinator retains the existing registry and protected-runtime process. Owner approval is still required before a merge or publication.
+
 ## Current A52 protected qualification preparation, 2026-11-17
 
 Austin reaffirmed merging the accepted two-corner UI when required qualification and tool approvals pass, without another routine confirmation. Main remains `38fa4706e41c40197b7afc32de693cb3901a80fb`. No production merge or deployment has occurred.
