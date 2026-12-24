@@ -1,0 +1,40 @@
+/* Warm paper and painted enamel. Keep A52 input boxes and safe-area rules. */
+html:root {
+  --ink:#203a35; --wood-dk:#183b30; --blue:#3f887f; --blue-dk:#1c6259;
+  --green:#58894a; --green-dk:#25553f; --gold:#edbc59;
+  --parch:#fffaf0;--parch2:#f2e8d1;
+  --glass:rgba(255,251,237,.925);
+  --glass-shadow:0 3px 10px #18291833,0 1px 2px #1829182b,inset 0 1px #fff;
+  --glass-line:rgba(255,255,247,.8);
+  --body:"Aptos","Segoe UI",system-ui,sans-serif;
+  --fun:ui-rounded,"Aptos Display","Segoe UI",system-ui,sans-serif;
+}
+body .cnt b,body .chip,.xpbar span{
+  font-variant-numeric:tabular-nums; letter-spacing:.01em;
+}
+body .cnt .ic svg{
+  display:block;height:1.05em;width:1.05em;filter:drop-shadow(0 1px 1px #54391631);
+}
+body .hud .xpbar i{background:linear-gradient(#85bc63,#417e4a)!important}
+body .hud .xpbar,body .hud .cnt,body .chips .chip,body .hud .lvlbox,
+body #preview-barn-launch,body #preview-tools-launch{
+  border-color:var(--glass-line)!important; box-shadow:var(--glass-shadow)!important;
+}
+body .hud .cnt,body .hud .lvlbox,body #preview-barn-launch,body #preview-tools-launch {
+  background:var(--glass)!important;color:var(--ink)!important;
+}
+button[data-act=quality][aria-pressed=true]{
+  background:#20543f!important;color:#fff9e7!important;box-shadow:inset 0 1px #ffffff42!important;
+}
+body .toggles:has([data-act=quality]){display:flex;flex-wrap:wrap;gap:6px;}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-motion=reduce]) :is(.cnt,.chip,.btn,.side button,.dock button,.seed,.walkbtns button){
+    transition:background-color .16s,box-shadow .18s,transform .14s cubic-bezier(.25,.8,.33,1);
+  }
+  html:not([data-motion=reduce]) :is(.btn,.side button,.dock button,.seed,.walkbtns button):active{
+    transform:translateY(1px) scale(.965);
+  }
+}
+@media (forced-colors:active) {
+  button:focus-visible{outline:3px solid ButtonText;}
+}

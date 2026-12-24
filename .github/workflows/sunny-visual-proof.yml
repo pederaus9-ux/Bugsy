@@ -8,10 +8,10 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: sunny-visual-proof-${{ github.ref }}
+  group: sunny-visual-mobile-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  compare:
+  mobile:
     runs-on: ubuntu-22.04
     timeout-minutes: 24
     steps:
@@ -35,22 +35,28 @@ jobs:
         run: |
           node farm3d/tools/visual-studio/maps.cjs
           sudo apt-get install -y --no-install-recommends blender
-      - name: Capture synthetic farms with no external network
+      - name: Prepare portable bundler
+        run: npm install --prefix visual-deps --ignore-scripts --no-audit --no-fund esbuild@0.25.12
+      - name: Test the portable file and offline installed farm
         run: |
           runner=farm3d/tests/helpers/ci-isolated-runner.cjs
           echo "cdb1d4ad2da88964c10053ce34bfd3e269cb929fecb7e4d6314a864154c9656a  $runner" | sha256sum -c -
           node "$runner" --receipt "$RUNNER_TEMP/forge.json" --timeout-ms 180000 -- blender -b --factory-startup --python-exit-code 1 -P farm3d/tools/visual-studio/joinery.py
-          node "$runner" --receipt "$RUNNER_TEMP/visual.json" --timeout-ms 1200000 -- node farm3d/tools/visual-studio/capture.cjs after
-      - name: Show contact sheets and renderer timings
+          node "$runner" --receipt "$RUNNER_TEMP/mobile.json" --timeout-ms 1000000 -- node farm3d/tools/visual-studio/journey.cjs
+      - name: Report only finite measurements
         if: always()
-        run: node farm3d/tools/visual-studio/sheet.cjs
+        run: |
+          node -e "const s=require('fs').readFileSync('visual-evidence/journey.json','utf8'); if(s.length<2000 && /^[{}\\w.,:\\[\\]\"-]+$/.test(s)) console.log('MEASURE',JSON.stringify(JSON.parse(s)))"
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: sunny-comparison
+          name: mobile-review
           path: |
             visual-evidence/*.png
-            visual-evidence/*.jpg
-            visual-evidence/metrics.json
-            visual-maps/license.json
+            visual-evidence/journey.json
           retention-days: 30
+      - uses: actions/upload-artifact@v5
+        with:
+          name: Sunny-Acres-offline-preview
+          path: portable/
+          retention-days: 60

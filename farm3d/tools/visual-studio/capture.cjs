@@ -142,7 +142,8 @@ async function run(variant){
     await page.close();
   }finally{await browser?.close();server.close()}
 }
-(async()=>{
+module.exports={serve};
+if(require.main===module)(async()=>{
   for(const version of process.argv.slice(2))await run(version);
   record('done');
 })().catch(e=>{

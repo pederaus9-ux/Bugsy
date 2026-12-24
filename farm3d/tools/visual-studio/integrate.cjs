@@ -68,6 +68,13 @@ module.exports=({html,game,sw,once,out,ns})=>{
   patch('c = mix(c, cc, cov * .96);','cc+=sunCol*pow(s,12.)*pow(1.-abs(cov-.5),4.)*.47; c=mix(c,cc,cov*.94);');
   game=once(game,'["high", "💎 Best"]','["high", "High"], ["maximum", "Maximum"]');
   game=once(game,'Battery saver is gentlest on the battery.','Maximum adds contact shading and full-resolution shadows. Battery saver reduces grass and effects.');
+  files.push('studio.css');
+  after('<link rel="stylesheet" href="compact-ui.css?v=1">','<link rel="stylesheet" href="studio.css">');
+  function badge(icon,art){
+    patch('<span class="ic">'+icon+'</span>', '<span class="ic"><svg aria-hidden="true" viewBox="0 0 32 32">'+art+'</svg></span>');
+  }
+  badge('🪙','<circle cx="16" cy="17" r="14" fill="#a76321"/><circle cx="16" cy="15" r="13" fill="#ffc650" stroke="#fff5b2" stroke-width="1.6"/><circle cx="16" cy="15" r="9" stroke="#cc8021" stroke-width="1.5" fill="#ec9d31"/><path d="m16 7 2.5 5.4 5.6.6-4.4 4.1 1.2 5.2-4.9-2.8-5 2.8 1.3-5.2L8 13l5.5-.6z" fill="#fff3a4"/>');
+  badge('💎','<path d="M2 13 9 5H23L30 13 16 29Z" fill="#1b78a1" stroke="#12536e" stroke-linejoin="round"/><path d="M2 13 9 5H23L30 13Z" fill="#64dbe4"/><path d="M10 13 16 5 22 13 16 28Z" fill="#36b2cf"/><path d="M10 13 16 5 22 13Z" fill="#b8ffff"/><path d="M2 13 10 13 16 28Z" fill="#82e4ef"/><path d="M7 9 9 3 11 9 16 10 11 11 9 16 8 11 3 10Z" fill="#fff"/>');
   for(const f of files)fs.copyFileSync(path.join(__dirname,f),path.join(out,f));
   sw=once(sw,'const SHELL = [','const SHELL = ['+files.map(f=>JSON.stringify(f)+',').join(''));
   return {html,game,sw};
