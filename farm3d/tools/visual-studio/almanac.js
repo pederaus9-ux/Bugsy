@@ -156,7 +156,9 @@ export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky
   function journal(key=page){
     if(!ready())return;
     page=key;draw();
-    if(!book.open)book.showModal();
+    // Place the book in the ordinary HUD layer. On some WebGL devices the
+    // first top-layer dialog accepts input while its entire surface is blank.
+    if(!book.open)book.show();
     book.querySelector('.selected').focus({preventScroll:true});
   }
   function put([x,y,z,yaw,pitch,dist],snap=false){
@@ -377,6 +379,20 @@ export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky
     el.addEventListener('click',handle);
     el.addEventListener('cancel',e=>{e.preventDefault();if(el===stage)leave();else book.close()});
   }
+  // Background controls are removed from focus order by the same visibility
+  // rule that hides them. Keep keyboard navigation inside the active page.
+  book.setAttribute('aria-modal','true');
+  book.addEventListener('keydown',e=>{
+    e.stopPropagation();
+    if(e.key==='Escape'){e.preventDefault();book.close();launcher.focus({preventScroll:true});return}
+    if(e.key!=='Tab')return;
+    const list=[...book.querySelectorAll('button:not(:disabled)')].filter(b=>b.getClientRects().length);
+    if(!list.length)return;
+    const edge=e.shiftKey?0:list.length-1;
+    if(document.activeElement===list[edge]){
+      e.preventDefault();list[e.shiftKey?list.length-1:0].focus();
+    }
+  });
   launcher.onclick=()=>journal();
   pin.onclick=()=>{if(ready())follow()};
   window.addEventListener('fair-plant',()=>{if(s.sown<2&&G.S&&!document.body.classList.contains('visiting')){s.sown++;save();sync()}});

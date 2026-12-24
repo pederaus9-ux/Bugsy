@@ -28,12 +28,25 @@ The following links lead to third-party photos and source pages. None of the pho
 | [Garden coop](https://www.pinterest.com/pin/chicken-coop-color-ideas--211174976993677/) | Look for sage trim, window boxes and the clear approach. |
 | [Provençal bakery](https://www.tripadvisor.be/Restaurant_Review-g1237104-d4481288-Reviews-Banette_Boulangerie-Sault_Vaucluse_Provence_Alpes_Cote_d_Azur.html) | Compare the depth of the awning and display along the street. |
 | [Holstein](https://commons.wikimedia.org/wiki/File%3APrim%27Holstein_head.jpg) | The broad nose, cheek profile and change from hair to soft muzzle. |
-| [Bay horse](https://commons.wikimedia.org/wiki/File%3AHead_of_a_bay_Horse%28112158%29.jpg) | The long face, eye position and taper from jaw to nose. |
+| [Horse profile](https://commons.wikimedia.org/wiki/File%3AHorse_Profile.JPG) | The long face, eye position and taper from jaw to nose. |
 | [Suffolk sheep](https://commons.wikimedia.org/wiki/File%3ASuffolk_closeup_Flanders.jpg) | The dark clean face against a rumpled cream fleece. |
 | [Orpington hen](https://commons.wikimedia.org/wiki/File%3ABuff_Orpington.JPG) | The curve of the chest, overlapping feathers and upright comb. |
 | [Golden retriever](https://commons.wikimedia.org/wiki/File%3AGolden_Retriever_standing_Tucker.jpg) | The line of the back, ear length and fringe on the tail. |
 | [Tabby](https://commons.wikimedia.org/wiki/File%3ATabby_cat_portrait.jpg) | The fine forehead markings, nose and light around the eyes. |
 | [Field workwear](https://www.carbonnurture.com/home-1) | The hat brim, weight of the bib and folds in a working shirt. |
+
+### Portrait photographs
+
+The [comparison viewer](https://htmlpreview.github.io/?https://github.com/pederaus9-ux/Bugsy/blob/sunny-farmstead-play/farm3d/preview/review/index.html) pairs the six animal studies with the following photographs. The reference images are unmodified Wikimedia Commons thumbnails. Their individual licenses apply to the photographs only.
+
+| Photo | Photographer | Terms |
+| --- | --- | --- |
+| [![Holstein](https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Prim%27Holstein_head.jpg/330px-Prim%27Holstein_head.jpg)](https://commons.wikimedia.org/wiki/File%3APrim%27Holstein_head.jpg) | [Tsaag Valren](https://commons.wikimedia.org/wiki/File%3APrim%27Holstein_head.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| [![Horse profile](https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Horse_Profile.JPG/330px-Horse_Profile.JPG)](https://commons.wikimedia.org/wiki/File%3AHorse_Profile.JPG) | [MarkBuckawicki](https://commons.wikimedia.org/wiki/File%3AHorse_Profile.JPG) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [![Suffolk sheep](https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Suffolk_closeup_Flanders.jpg/330px-Suffolk_closeup_Flanders.jpg)](https://commons.wikimedia.org/wiki/File%3ASuffolk_closeup_Flanders.jpg) | [agriflanders](https://commons.wikimedia.org/wiki/File%3ASuffolk_closeup_Flanders.jpg) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+| [![Orpington hen](https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Buff_Orpington.JPG/330px-Buff_Orpington.JPG)](https://commons.wikimedia.org/wiki/File%3ABuff_Orpington.JPG) | [Smudger94](https://commons.wikimedia.org/wiki/File%3ABuff_Orpington.JPG) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| [![Golden retriever](https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Golden_Retriever_standing_Tucker.jpg/330px-Golden_Retriever_standing_Tucker.jpg)](https://commons.wikimedia.org/wiki/File%3AGolden_Retriever_standing_Tucker.jpg) | [Edward](https://commons.wikimedia.org/wiki/File%3AGolden_Retriever_standing_Tucker.jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| [![Tabby](https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Tabby_cat_portrait.jpg/330px-Tabby_cat_portrait.jpg)](https://commons.wikimedia.org/wiki/File%3ATabby_cat_portrait.jpg) | [Wikipedbeing](https://commons.wikimedia.org/wiki/File%3ATabby_cat_portrait.jpg) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 
 ## Build and review
 
