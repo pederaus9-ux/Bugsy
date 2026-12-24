@@ -1,10 +1,23 @@
-import {wings,icon,print} from './plates.js';
+import {wings,icon,print,fruit} from './plates.js';
 import {fairground} from './fairground.js';
+const basketNames=['Farm stand','Green pantry','Pie contest'];
+const baskets=[['wheat','carrot','tomato'],['corn','soybean','sugarcane'],['tomato','strawberry','pumpkin']];
+const crops=[...new Set(baskets.flat())];
+const basketFull=(s,i)=>baskets[i].every(k=>s.picks.includes(k));
+const medals=['Copper','Silver','Gold'];
+function showBaskets(s,G){
+  const n=baskets.filter((_,i)=>basketFull(s,i)).length;
+  return `<div class="miniHead"><strong>Market baskets</strong><span>${n?medals[n-1]+' barn crest':'Harvest to fill each basket'}</span></div>
+    <div class="basketList">${baskets.map((row,i)=>`<article><strong>${basketNames[i]} ${basketFull(s,i)?'✓':''}</strong>
+      <div>${row.map(k=>button('crop-'+k,fruit(k)+`<small>${G.ITEMS[k].n}</small>${s.picks.includes(k)?'<i>✓</i>':''}`,s.picks.includes(k)?'picked':'')).join('')}</div></article>`).join('')}</div>
+    <div class="footnote">${n?button('crest','See your crest ›','leaf'):icon('compass')} Tap a crop to find it. Keep every harvest.</div>`;
+}
+
 const names=['Monarch','Meadow blue','Tiger swallowtail','Rose skipper','Clover green'];
 const trail=[
   ['Clover Lane','Orange wings with black veins',[-8,2.3,9,.07,.2,14]],
   ['Red Barn','Round wings edged in blue',[-.5,3.5,2,.38,.17,19]],
-  ['Foxglove Ridge','Gold wings with two long tails',[-43,16,-128,.44,.12,55]]
+  ['Foxglove Ridge','Gold wings with two long tails',[-43,16,-156,.44,.12,55]]
 ];
 const skies=[['noon','High summer',0],['golden','Golden hour',1],['night','Midnight',2],['morning','Daybreak',5],['rain','Showers',4],['snow','Snowfall',3]];
 const prizes=[
@@ -21,11 +34,12 @@ function add(tag,id){
 }
 function ledger(G){
   const stats=()=>[G.S.stats.harvests||0,(G.S.stats.made||0)+(G.S.stats.orders||0)];
-  const s={base:stats(),sown:0,stamps:[0,0,0],best:0,festive:true};
+  const s={base:stats(),sown:0,picks:[],stamps:[0,0,0],best:0,festive:true};
   try{
     const raw=JSON.parse(localStorage.getItem(storage));
     if(Array.isArray(raw?.base)&&raw.base.length===2&&raw.base.every((v,i)=>Number.isInteger(v)&&v>=0&&v<=s.base[i])){
       s.base=raw.base;
+      if(Array.isArray(raw.picks))s.picks=crops.filter(k=>raw.picks.includes(k));
       for(const key of ['sown','best'])if(Number.isInteger(raw[key])&&raw[key]>=0)s[key]=Math.min(raw[key],key==='best'?500:2);
       s.festive=raw.festive!==false;
       s.stamps=s.stamps.map((_,i)=>raw.stamps?.[i]===1?1:0);
@@ -39,17 +53,19 @@ function ledger(G){
   save();
   return {s,save,progress};
 }
-export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky}){
-  const scenery=fairground({G,scene}),ledgerData=ledger(G);
+export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky,preset,project}){
+  const scenery=fairground({G,scene,preset}),ledgerData=ledger(G);
   const {s,progress,save}=ledgerData;
   const launcher=add('button','almanacLaunch'),pin=add('button','fairPin'),book=add('dialog','almanac'),stage=add('dialog','fairStage');
-  const notice=add('div','fairNotice');
+  const notice=add('div','fairNotice'),mark=add('div','fairSpot');
+  mark.hidden=true;
+  let tracked=-1;
   notice.setAttribute('role','status');notice.hidden=true;
   launcher.innerHTML=icon('journal')+'<span>Journal</span><i></i>';
   launcher.setAttribute('aria-haspopup','dialog');launcher.setAttribute('aria-label','Open field journal');
   book.setAttribute('aria-label','Field journal');stage.setAttribute('aria-label','Countryside trail');
   let page='trail',pinned='trail',previous='',last=-1,viewpoint=null,mode='',round=0,stop=0,misses=0;
-  let ribbons=[],active=[],flightTime=0,points=0,tries=0,ride=null,guide=null,spot=null;
+  let medal=0,ribbons=[],active=[],flightTime=0,points=0,tries=0,ride=null,guide=null,spot=null;
   let timer,stampTimer;
   const chance=()=>{
     const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296;
@@ -80,9 +96,16 @@ export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky
     }
     active=earned.map(b=>b&&s.festive);
     ribbons=earned;
+    medal=baskets.filter((_,i)=>basketFull(s,i)).length;
     launcher.querySelector('i').textContent=earned.filter(Boolean).length||'';
     let label,detail,ico;
-    if(pinned==='trail'){
+    if(crops.includes(pinned)){
+      const done=s.picks.includes(pinned);
+      const i=locate(pinned),p=G.S.plots[i];
+      tracked=done?-1:i;
+      label=G.ITEMS[pinned].n;ico=fruit(pinned);
+      detail=done?'Picked':!p?'Plant':p.end<=G.now()?'Ready':Math.ceil((p.end-G.now())/1000)+' s';
+    }else if(pinned==='trail'){
       label=earned[3]?'Balloon ride':'Butterfly trail';detail=earned[3]?'Play':values[3]+' / 3';ico=earned[3]?icon('balloon'):wings(0);
     }else if(typeof pinned==='number'){
       label=earned[pinned]?'Ribbon earned':prizes[pinned][0];
@@ -100,7 +123,7 @@ export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky
   }
   function draw(){
     sync();
-    const tabs=[['trail','Trail'],['fair','Fair'],['daily','Quests'],['sky','Skies']];
+    const tabs=[['trail','Trail'],['fair','Fair'],['baskets','Baskets'],['daily','Quests'],['sky','Skies']];
     let content='';
     const values=progress();
     if(page==='trail'){
@@ -113,6 +136,8 @@ export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky
       <div class="prizes">${prizes.map(([task,reward,ic,max],i)=>button('task'+i,`${icon(ribbons[i]?'ribbon':ic)}<span><small>${task}</small><strong>${reward}</strong></span>
         <em>${ribbons[i]?(i===3?'Fly':'See'):values[i]+'/'+max+' ›'}</em>`)).join('')}</div>
       <div class="footnote">${button('dress',s.festive?'Hide decorations':'Show decorations','line')+button('unpin',pinned===null?'Show trail pin':'Hide pin','line')}</div>`;
+    }else if(page==='baskets'){
+      content=showBaskets(s,G);
     }else if(page==='daily'){
       content=`<div class="miniHead"><strong>Today on the farm</strong><span>Tap a task to pin it</span></div><div class="dailyFair">${G.questsToday().list.map(q=>
         button('quest-'+q.m,`${icon(q.got?'ribbon':'compass')}<span>${G.fairTask(q)}<i><b style="width:${Math.min(100,100*q.prog/q.n)}%"></b></i></span><em>${q.got?'Done':q.prog>=q.n?'Claim ›':q.prog+' / '+q.n}</em>`)).join('')}</div>
@@ -238,7 +263,20 @@ export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky
     else if(key==='goods'){focus('building:feedmill');celebrate('Use the feed mill or fill an order','barn')}
     else focus(({visitor:'visitor',market:'stand',make:'building:bakery',egg:'chicken:eggs',milk:'cow:tank',feed:'building:feedmill',love:'animal:chicken:0'})[key]||'board');
   }
+  function locate(k){
+    let best=-1;
+    G.S.plots.forEach((p,i)=>{if(p.crop===k&&(best<0||p.end<G.S.plots[best].end))best=i});
+    return best;
+  }
   function follow(){
+    if(crops.includes(pinned)){
+      if(s.picks.includes(pinned))return journal('baskets');
+      book.close();
+      const i=locate(pinned),v=plots[i]?.g.position;
+      if(!v){help('sow');return}
+      put([v.x,1,v.z,.22,.88,14]);
+      return;
+    }
     if(pinned==='trail'||pinned===3)return ribbons[3]?takeFlight():journal('trail');
     if(typeof pinned==='number'){
       if(ribbons[pinned])return journal('fair');
@@ -259,6 +297,19 @@ export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky
     if(key.startsWith('find'))return seek(Number(key.slice(4)));
     if(key.startsWith('tab-'))return journal(key.slice(4));
     if(key.startsWith('sky-')){book.close();setSky(key.slice(4));return}
+    if(key==='crest'){
+      book.close();s.festive=true;save();sync();put([0,5.1,5.7,.16,.18,10]);return;
+    }
+    if(key.startsWith('crop-')){
+      const id=key.slice(5);if(!crops.includes(id))return;
+      pinned=id;sync();
+      if(s.picks.includes(id)){
+        book.close();const i=locate(id),v=plots[i]?.g.position;
+        if(v)put([v.x,1,v.z,.22,.88,14]);
+        celebrate(G.ITEMS[id].n+' is in the basket','journal');return;
+      }
+      follow();return;
+    }
     if(key==='dress'){s.festive=!s.festive;save();draw();return}
     if(key==='unpin'){pinned=pinned===null?'trail':null;draw();return}
     if(key==='quests'){book.close();G.openPanel('quests');return}
@@ -284,6 +335,15 @@ export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky
   launcher.onclick=()=>journal();
   pin.onclick=()=>{if(ready())follow()};
   window.addEventListener('fair-plant',()=>{if(s.sown<2&&G.S&&!document.body.classList.contains('visiting')){s.sown++;save();sync()}});
+  window.addEventListener('fair-pick',e=>{
+    const id=e.detail;
+    if(!crops.includes(id)||s.picks.includes(id)||document.body.classList.contains('visiting'))return;
+    const rank=()=>baskets.filter((_,i)=>basketFull(s,i)).length;
+    const old=rank();
+    s.picks.push(id);save();sync();
+    if(rank()>old)celebrate(medals[rank()-1]+' crest on your barn');
+    else if(pinned===id)celebrate(G.ITEMS[id].n+' harvested','journal');
+  });
   const intro=$('#intro');
   intro.innerHTML=`<section><div>${print()}</div><p>The summer fair</p><h1>Sunny Acres</h1><small>Tap to play <span>›</span></small></section>`;
   function paint(){
@@ -296,7 +356,12 @@ export function almanac({G,scene,cam,view,plots,ready,focus,openSeeds,sky,setSky
   let rideElapsed=0;
   return function update(dt,t){
     if(t-last>.22||last<0){last=t;if(!document.body.classList.contains('visiting'))sync()}
-    scenery(t,active);
+    scenery(t,active,s.festive?medal:0);
+    if(tracked>=0&&crops.includes(pinned)&&!stage.open&&!book.open&&ready()&&plots[tracked]){
+      const point=project('plot:'+tracked);
+      mark.hidden=!point||point.x<0||point.y<0||point.x>innerWidth||point.y>innerHeight;
+      if(!mark.hidden)mark.style.transform='translate('+Math.round(point.x-11)+'px,'+Math.round(point.y-26)+'px)';
+    }else if(!mark.hidden)mark.hidden=true;
     if(mode==='ride'&&ride){
       rideElapsed+=dt;
       if(!G.reducedMotion()){

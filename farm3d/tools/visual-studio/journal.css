@@ -160,3 +160,15 @@ html:root body :is(#almanac button,#fairStage button,#fairPin,#almanacLaunch):fo
  #almanac .locations{gap:4px;font-size:12px}
  #almanac .locations small{font-size:10px}
 }
+
+#almanac .basketList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#almanac .basketList article{display:grid;gap:6px;padding:12px 4px 6px;border:1px solid #d8ccaa;background:#fffcf4;text-align:center;border-radius:16px}
+#almanac .basketList article>div{display:flex;gap:2px}
+html:root body #almanac .basketList button{flex:1;flex-direction:column;gap:5px;padding:7px 0;min-width:0}
+#almanac .basketList button small{font-size:10px;letter-spacing:-.02em}
+html:root body #almanac .basketList button.picked{background:#e7efd3}
+#almanac .basketList i{position:absolute;top:2px;right:0;background:#175543;color:white;border-radius:12px;min-width:15px;font-style:normal}
+#fairSpot{pointer-events:none;position:fixed;top:0;left:0;z-index:5;width:22px;height:22px;filter:drop-shadow(0 2px 2px #1b231a8c)}
+#fairSpot:before{content:"";position:absolute;inset:0;border:3px solid white;background:#ffc956;transform:rotate(45deg);border-radius:14px 14px 3px}
+@media(max-width:570px){#almanac .basketList{grid-template-columns:1fr}#almanac .basketList article{grid-template-columns:1fr 2fr;align-items:center;padding:2px}}
+@media(max-width:690px){#almanac nav{padding:0 7px}html:root body #almanac nav button{font-size:12px}#almanac .footnote{font-size:11px;gap:6px}}

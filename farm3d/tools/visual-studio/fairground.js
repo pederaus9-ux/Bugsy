@@ -1,3 +1,4 @@
+import {verge} from './meadow.js';
 import * as T from './lib/three.module.min.js';
 
 // Scenic pieces use local coordinates. Bake their transforms once, including normals,
@@ -43,9 +44,10 @@ function atelier(){
 }
 function windmill(scene,b,rand){
   const {oval,shaft,box,cone,cast,part}=b;
+  const bud=new T.SphereGeometry(1,5,3),grove=new T.SphereGeometry(1,8,5);
   const wood=0x573a2c,lime=0xfff0c9,iron=0x2b4249,copper=0x44716c,tile=0xbb5039;
   const island=new T.Group();
-  island.name='Foxglove Ridge';island.position.set(-43,0,-128);island.rotation.y=.23;scene.add(island);
+  island.name='Foxglove Ridge';island.position.set(-43,0,-156);island.rotation.y=.23;scene.add(island);
   // No solid structure or obstacle inside the live farm's 109 m placement boundary.
   oval(0x7c9d51,0,-7,0,51,14,36);
   oval(0x5b8649,25,-4,-29,92,10,29);
@@ -55,12 +57,13 @@ function windmill(scene,b,rand){
     if(Math.abs(x)<7||Math.abs(x)<17&&z>1)continue;
     const y=-7+14*Math.sqrt(Math.max(0,1-(x/51)**2-(z/36)**2)),h=2.7+rand()*5.5;
     box(wood,x,y+h*.26,z,.23,h*.6,.26);
-    for(let j=0;j<4;j++)oval([0x395934,0x527638,0x89983c,0x597948][i%4],x+rand()-.5,y+h*(.5+j*.108),z+rand()-.5,h*.19,h*.28,h*.22);
+    for(let j=0;j<4;j++)part(grove,[0x395934,0x527638,0x89983c,0x597948][i%4],x+rand()-.5,y+h*(.5+j*.108),z+rand()-.5,h*.19,h*.28,h*.22);
   }
   for(let i=0;i<300;i++){
     const a=rand()*tau,r=5+rand()*11,x=Math.cos(a)*r,z=Math.sin(a)*r;
-    oval([0xb68aa8,0x759934,0xd6a030,0xfff1d6,0x64812f][i%5],x,-6.9+14*Math.sqrt(1-(x/51)**2-(z/36)**2),z,.17,.22+rand()*.3,.15);
+    part(bud,[0xb68aa8,0x759934,0xd6a030,0xfff1d6,0x64812f][i%5],x,-6.9+14*Math.sqrt(1-(x/51)**2-(z/36)**2),z,.17,.22+rand()*.3,.15);
   }
+  cast(island,'Ridge tree line');
   cone(0xb9a386,3.95,4.42,3.7,8.36,32);cone(lime,2.48,3.96,9.9,15.12,32);
   for(let i=0;i<32;i++){
     const a=tau*i/32,s=Math.sin(a),c=Math.cos(a);
@@ -84,7 +87,7 @@ function windmill(scene,b,rand){
   cone(copper,.91,2.66,1.68,22.25);cone(iron,.12,.94,.58,23.36);
   cone(wood,.08,.08,1.4,24);oval(0xe9a13f,0,24.75,0,.28,.3,.28);
   box(wood,0,20.34,3,1.05,1.09,2.45);
-  cast(island,'Limewashed mill, gallery and ridge');
+  cast(island,'Limewashed mill and gallery');
   for(let j=0;j<4;j++){
     const a=j*tau/4,c=Math.cos(a),s=Math.sin(a);
     const sail=(x,y,z,w,h,d,col)=>box(col,c*x-s*y,s*x+c*y,z,w,h,d,[0,0,a]);
@@ -141,16 +144,121 @@ function garlands(scene,b){
   const bulbs=cast(g,'Honey light bulbs',true);
   return {g,bulbs};
 }
-export function fairground({scene,G}){
+// Fitted cedar planters, staggered phlox, and two fan trellises at the entrance.
+// The hanging baskets and brackets stay above the foundation ledge.
+function espalier(scene,b,rand){
+  const {oval,shaft,box,cast,part}=b;
+  const terracotta=0x934834,trim=0xeeb17c,cedar=0x905539;
+  for(const s of [-1,1]){
+    const cx=s*2.94;
+    for(let i=0;i<3;i++)box(i===1?0xad6641:cedar,cx,1.237+i*.11,5.86,1.54,.105,.078);
+    for(const dx of [-.733,.733]){
+      box(trim,cx+dx,1.33,5.695,.08,.34,.4);
+      shaft(0x283e37,[cx+dx*.72,.94,5.55],[cx+dx*.72,1.21,5.88],.069);
+      for(let k=0;k<3;k++)oval(0x402a22,cx+dx*.89,1.237+k*.11,5.906,.022,.022,.015);
+    }
+    box(terracotta,cx,1.26,5.71,1.46,.33,.26);
+    box(trim,cx,1.54,5.88,1.56,.062,.11);
+    box(0x37281e,cx,1.48,5.72,1.45,.05,.28);
+    for(let i=0;i<6;i++)shaft(cedar,[s*3.7,.59,5.61],[(3.29+.138*i)*s,3.8,5.61],.025);
+    for(let i=0;i<9;i++)box(cedar,3.71*s,.71+i*.368,5.627,.49+i*.033,.036,.035);
+  }
+  cast(scene,'Cedar garden boxes');
+  const leaf=new T.SphereGeometry(1,6,4);
+  function bloom(x,y,z,r,col){
+    for(let j=0;j<6;j++){
+      const a=tau*j/6;
+      part(leaf,col,x+r*Math.cos(a),y+r*Math.sin(a),z-.28*r*Math.sin(a),r*.95,r*.62,r*.39,[0,0,a]);
+    }
+    part(leaf,0xf6bb32,x,y,z+r*.33,r*.67,r*.67,r*.48);
+  }
+  for(const s of [-1,1]){
+    const palette=[0xffeed2,0xdb4162,0xff7d6c,0xffb21f,0xd33242];
+    for(let j=0;j<26;j++){
+      const x=2.94*s+1.25*(rand()-.5),y=1.56+rand()*.32,z=5.78+rand()*.12;
+      shaft(0x45713d,[x,1.45,z],[x,y,z],.015);
+      for(let k=0;k<6;k++){
+        const a=tau*k/6+rand();
+        part(leaf,[0x2f5820,0x49922e,0x689e40][k%3],x+.074*Math.cos(a),y-.067+rand()*.06,z+.091*Math.sin(a),.112,.038,.069,[rand(),a,-.33]);
+      }
+      bloom(x,y,z+.056,.035+rand()*.033,palette[j%5]);
+    }
+    for(let j=0;j<3;j++){
+      let p=[3.72*s,.67,5.68];
+      for(let k=0;k<18;k++){
+        const q=[(3.77+.123*Math.sin(.91*k+2*j))*s,.8+.17*k,5.696+.066*Math.sin(.74*k+j)];
+        shaft(0x365721,p,q,.024);p=q;
+        part(leaf,k%2?0x649535:0x385419,q[0]+.064*(k%2?1:-1),q[1],q[2],.129,.072,.042,[-.34,j*.4,k%2?.57:-.55]);
+        if((j*4+k)%5===1)bloom(q[0],q[1],q[2]+.07,.044,k%2?0xe48072:0xfff1c8);
+      }
+    }
+  }
+  return cast(scene,'Climbing roses and phlox');
+}
+function crest(scene,b){
+  const shape=new T.Shape();
+  for(let i=0;i<10;i++){
+    const a=i*tau/10,r=i%2?.139:.268;
+    shape[i?'lineTo':'moveTo'](Math.sin(a)*r,Math.cos(a)*r);
+  }
+  shape.closePath();
+  const g=new T.Group();scene.add(g);g.name='County fair crest';
+  b.oval(0x233931,0,6.73,5.75,.396,.396,.072);
+  b.part(new T.TorusGeometry(.364,.028,9,44),0xffd690,0,6.73,5.788);
+  b.cast(g,'Medallion');
+  b.part(new T.ExtrudeGeometry(shape,{depth:.052,bevelSize:.018,bevelThickness:.014,bevelSegments:2}),0xffffff,0,6.73,5.824);
+  const m=b.cast(g,'Embossed star');
+  m.material=m.material.clone();m.material.metalness=.52;m.material.roughness=.34;
+  let last;
+  return n=>{
+    if(n===last)return;
+    g.visible=!!n;last=n;
+    if(n)m.material.color.set([0,0xe9955e,0xf0f7ff,0xffcc4b][n]);
+  };
+}
+function swifts(scene,b){
+  const g=new T.Group();scene.add(g);
+  const shape=new T.Shape();shape.moveTo(0,0);
+  shape.quadraticCurveTo(.32,.17,.68,-.12);
+  shape.lineTo(.33,-.09);shape.lineTo(.14,-.21);shape.lineTo(0,-.15);shape.closePath();
+  b.oval(0x253537,0,0,0,.068,.074,.292);
+  b.oval(0xc3b9a1,0,-.043,.046,.058,.047,.178);
+  for(const s of [-1,1])b.shaft(0x243542,[0,0,-.16],[.102*s,0,-.43],.038,.04);
+  b.cast(g,'Swallow');
+  const wing=new T.ShapeGeometry(shape,6);
+  for(const s of [-1,1]){
+    b.part(wing,0x1a2c38,0,0,.047,s,1,1,[Math.PI/2,0,0]);
+    b.cast(g,'Scythe wing');
+  }
+  const flock=[g,g.clone(),g.clone()];
+  scene.add(flock[1],flock[2]);
+  return (t,visible)=>{
+    flock.forEach((m,i)=>{
+      m.visible=visible;
+      if(!visible)return;
+      const a=t*.38+i*.112,d=19+2*i,h=t*1.46+i,w=Math.max(.05,Math.sin(t*1.33+i));
+      m.position.set(-4+Math.sin(a)*d,10+i+1.3*Math.sin(h*.73),-3+Math.cos(a)*d*.66);
+      m.rotation.set(.17*Math.cos(h*.73),Math.atan2(Math.cos(a),-.66*Math.sin(a)),.24*Math.sin(a*1.3+i),'YXZ');
+      m.children[1].rotation.z=-(m.children[2].rotation.z=.17+w*.73*Math.sin(t*23+2*i));
+    });
+  };
+}
+export function fairground({scene,G,preset}){
   let seed=184721;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
   const b=atelier(),rotor=windmill(scene,b,random),flags=garlands(scene,b);
+  const flowers=verge(scene,random),garden=espalier(scene,b,random),birds=swifts(scene,b),badge=crest(scene,b);
   const fleet=[balloon(scene,b,[0xa32e23,0xe65035,0xffefe2,0xffcf73],-31,15,-48),
     balloon(scene,b,[0x256664,0x4da7a2,0xffecb4,0xffce68],-2,23,-71),
     balloon(scene,b,[0x375f83,0x8ea7c1,0xe0b159,0xffe4bb],-65,23,-91)];
   const centers=fleet.map(m=>m.position.clone());
-  return (t,rewards)=>{
+  return (t,rewards,medal)=>{
+    badge(medal);
     t=G.reducedMotion()?0:t;
+    const sky=preset(),eco=G.PREFS.quality==='battery';
+    flowers(t,sky,eco,G.PREFS.quality==='maximum');
+    garden.visible=!sky.snow&&!eco;
+    birds(t,!sky.night&&!sky.rain&&!sky.snow&&!eco);
     rotor.rotation.z=-.74+t*.172;
     flags.g.visible=rewards[0];flags.bulbs.visible=rewards[1];
     for(let i=0;i<3;i++){

@@ -65,3 +65,25 @@ export function print(season=0){
     <path d="M130 20q5-2 9 4 2-6 7-5m-30 9q3 0 5 4 1-4 5-4" stroke="${ground}" stroke-width="2"/>
     ${season===4?Array.from({length:32},(_,i)=>`<path d="M${i*71%260} ${i*23%92}l-4 11" stroke="white" opacity=".7"/>`).join(''):''}`,'0 0 260 124','woodcut');
 }
+const crops={
+ wheat:`<g transform="rotate(30 24 24)"><path stroke="#a87627" stroke-width="3" d="M24 12v34"/>
+ ${[0,1,2,3].map(i=>`<path fill="${i%2?'#f2a72d':'#ffcd52'}" stroke="#a97026" d="M23 ${34-i*7}q-10-2-9-11 10 2 9 11m2 0q10-1 9-11-10 2-9 11"/>`).join('')}
+ <path d="M24 12q-7-7 0-11 7 4 0 11" fill="#ffe975" stroke="#c3842b"/></g>`,
+ carrot:`<path fill="#44813c" d="m27 17-4-10q3-8 7 2 9-16 10-4l-5 6q19-3 6 4l-11 5z"/>
+ <path fill="#f37923" stroke="#b75520" stroke-width="2" d="M4 44Q18 1 32 16T4 44Z"/>
+ <path d="m18 21 5 4m-12 6 5 3m14-6-4-3" stroke="#ffd16a" stroke-width="2"/>`,
+ corn:`<g transform="rotate(31 24 24)"><ellipse cx="24" cy="23" rx="11" ry="20" fill="#e39925" stroke="#895a23"/>
+ ${[0,1,2,3,4].map(i=>`<path d="M18 ${10+i*6}h1m5 0h1m5 0h1" stroke="#ffde64" stroke-width="4.2"/>`).join('')}
+ <path fill="#649343" d="M25 45Q10 43 7 18Q18 24 25 40Q28 20 41 14Q39 43 25 45"/></g>`,
+ soybean:`<path d="M3 40Q12 3 44 6Q38 41 3 40Z" fill="#6e9e3d" stroke="#375c31" stroke-width="2"/>
+ <circle cx="15" cy="31" r="5" fill="#c2d96a"/><circle cx="24" cy="22" r="6" fill="#c2d96a"/><circle cx="34" cy="14" r="4" fill="#c2d96a"/>`,
+ tomato:`<path fill="#e7492b" stroke="#a43521" stroke-width="2" d="M24 12C.5 3-4 42 24 44C51 44 48 3 24 12Z"/><path fill="#4a813d" d="m24 11-5-9 5 1 3 7 13-3-10 7 6 7-12-4-9 6 4-8-10-6z"/>
+ <path d="M9 26q0-4 3-6" stroke="#ffb278" stroke-width="4"/>`,
+ sugarcane:`<path fill="#52974c" d="M23 24Q24 5 42 2L27 16Q35 9 47 15L25 23Q5 23 7 7L20 17Q11 5 21 1Z"/>
+ <path d="m29 17-16 26" stroke="#886335" stroke-width="12"/><path d="m29 17-16 26" stroke="#f0cf6c" stroke-width="8" stroke-dasharray="6 6"/>`,
+ strawberry:`<path d="M24 45C-17 14 16 7 24 12C32 7 65 14 24 45Z" stroke="#9b3435" stroke-width="2" fill="#d93440"/>
+ <path fill="#58813b" d="M24 12Q12 1 6 4L19 13 8 18 23 16 28 22 29 14 43 9 29 10 32 2Z"/><path d="m14 23 .3 1m8 0 .3 1m10-3 .3 1m-13 7 .3 1m7 4 .3 1m3-7 .3 1" stroke="#ffe597" stroke-width="2.6"/>`,
+ pumpkin:`<path d="M24 15Q20 5 30 4" stroke="#527340" stroke-width="6"/>
+ ${[13,34,18,29,24].map((x,i)=>`<ellipse fill="${i<2?'#eb7827':'#ffa734'}" cx="${x}" cy="27" rx="${i===4?6:10}" ry="${14+i*.5}" stroke="#c85b18" stroke-width="1.6"/>`).join('')}`
+};
+export function fruit(id){return svg(crops[id])}

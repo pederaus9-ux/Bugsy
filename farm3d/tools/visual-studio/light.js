@@ -140,8 +140,8 @@ export function daylight(o){
     update(dt,t){
       motion.value=G.reducedMotion()?0:t;
       const p=o.preset();
-      if(previous!==p||season!==G.THEME.season){
-        previous=p;season=G.THEME.season;setSky(season,p);
+      if(previous!==p||season!==o.season()){
+        previous=p;season=o.season();setSky(season,p);
         border.m.color.set(season==='winter'?0xbcdbff:season==='fall'?0xece0ad:0xd8f2dd);
         const evening=p.sunEl<15,night=!!p.night,cloud=!!(p.rain||p.snow);
         scene.environmentIntensity=night?.16:cloud?.36:.44;
