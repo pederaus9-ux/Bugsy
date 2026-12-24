@@ -11,8 +11,8 @@ export function finish(mat,hands=0) {
   mat.onBeforeCompile=function(sh,renderer){
     old.call(this,sh,renderer);
     sh.uniforms.stTime=motion;sh.uniforms.stFine=detail;
-    const common='varying vec3 stLocal; varying float stType; uniform float stTime; uniform float stFine;';
-    sh.vertexShader=common+(hands?'':'attribute float surface; attribute float inhale;')+sh.vertexShader;
+    const common='varying vec3 stLocal; varying float stType; uniform float stTime; uniform float stFine;\n';
+    sh.vertexShader=common+(hands?'':'attribute float surface; attribute float inhale;\n')+sh.vertexShader;
     sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       stLocal=position; stType=${hands?hands+'.0':'surface'};
       ${hands?'':'transformed.x+=position.x*.012*inhale*sin(stTime*2.42+modelMatrix[3].x);'}`);

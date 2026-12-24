@@ -41,7 +41,7 @@ async function run(variant){
         frame:Array.from(e.stack.matchAll(/(?:\.js|\/\?[^\s]*?):(\d+):\d+/g),m=>+m[1]).slice(0,6)});
     });
     page.on('console',m=>{if(m.type()==='error' && /Shader Error|VALIDATE_STATUS|GL_INVALID/.test(m.text())){
-      errors.push('Shader');report.shader=Array.from(m.text().matchAll(/ERROR: \d+:(\d+):/g),m=>+m[1]).slice(0,8);
+      errors.push('Shader');report.errors=errors.length;report.shaderKind=['syntax error','undeclared identifier','preprocessor','function','redefinition','operand','ERROR'].find(t=>m.text().includes(t));report.shader=Array.from(m.text().matchAll(/ERROR: \d+:(\d+):/g),m=>+m[1]).slice(0,8);
     }});
     await page.addInitScript(()=>{
       let n=14271;

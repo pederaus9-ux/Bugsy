@@ -22,6 +22,13 @@ module.exports=({html,game,sw,once,out,ns})=>{
   before('bootStep("drawing the first picture");',
     'const studio={update(dt,t){motion.value=G.reducedMotion()?0:t;}};');
   before('if (perf) perf.render(); else composer.render();','studio.update(dt,t);');
+  files.push('estate.js');
+  const baked=JSON.parse(fs.readFileSync('hardware.json','utf8'));
+  fs.writeFileSync(path.join(out,'forged.js'),'export const hardware='+JSON.stringify(baked)+';');
+  sw=once(sw,'const SHELL = [','const SHELL = ["forged.js",');
+  before('function makeBarn() {','import {builders} from "./estate.js"; const estate=builders({box,beam,mergeStatic,M,std});');
+  after('const barn = mergeStatic(makeBarn(), (o) => o.userData.door);','estate.barn(barn);');
+  patch('return mergeStatic(g);\n}\n// an invisible box','mergeStatic(g); estate.workshop(g); return g;\n}\n// an invisible box');
   for(const f of files)fs.copyFileSync(path.join(__dirname,f),path.join(out,f));
   sw=once(sw,'const SHELL = [','const SHELL = ['+files.map(f=>JSON.stringify(f)+',').join(''));
   return {html,game,sw};
