@@ -1,0 +1,65 @@
+name: Confirm Summer Fair live files
+on:
+  push:
+    branches: [codex/summer-fair-inspection]
+    paths: ['.github/workflows/confirm-public-farm.yml']
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: a9af1ae1eca11a92a43e7a27e0aab3f5d0b09f09
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /farm3d/index.html
+            /farm3d/sw.js
+            /farm3d/game.js
+            /farm3d/auth.js
+            /farm3d/friends.js
+            /farm3d/summer/
+            /farm3d/visual-maps/
+            /farm3d/tests/fixtures/a54-summer-fair.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Compare public static files with the exact merged build, without opening a farm
+        run: |
+          test "$(git rev-parse HEAD)" = "a9af1ae1eca11a92a43e7a27e0aab3f5d0b09f09"
+          node - <<'JS'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const url='https://pederaus9-ux.github.io/Bugsy/';
+          const receipt=JSON.parse(fs.readFileSync('farm3d/tests/fixtures/a54-summer-fair.json'));
+          const files=['farm3d/','farm3d/index.html','farm3d/sw.js','farm3d/auth.js?v=21','farm3d/game.js?v=36','farm3d/friends.js?v=7',...Object.keys(receipt.assets)];
+          assert.equal(receipt.cache,'sa3d-v95');
+          assert.equal(files.length,35);
+          assert.equal(new Set(files).size,35);
+          assert(fs.readFileSync('farm3d/sw.js','utf8').includes('const CACHE = "sa3d-v95"'));
+          const expected=new Map();
+          for(const name of files){
+            assert(/^farm3d\/[a-zA-Z0-9_.?=/-]*$/.test(name)&&!name.includes('..'));
+            expected.set(name,fs.readFileSync(name==='farm3d/'?'farm3d/index.html':name.split('?')[0]));
+          }
+          async function compare(name) {
+            try {
+              const r=await fetch(url+name,{cache:'no-cache',redirect:'error',signal:AbortSignal.timeout(25000)});
+              if(r.ok && expected.get(name).equals(Buffer.from(await r.arrayBuffer()))){
+                expected.delete(name);console.log('MATCH',name);return;
+              }
+              console.log('PENDING',name,r.status);
+            } catch {console.log('RETRY',name)}
+          }
+          (async()=>{
+            for(let round=0;expected.size&&round<23;round++){
+              if(round)await new Promise(ok=>setTimeout(ok,30000));
+              const queue=[...expected.keys()];
+              for(let i=0;i<queue.length;i+=5)await Promise.all(queue.slice(i,i+5).map(compare));
+            }
+            assert.equal(expected.size,0);
+            console.log('Verified public resources',files.length,receipt.cache);
+          })().catch(()=>{process.exitCode=1;});
+          JS
