@@ -1,0 +1,49 @@
+name: Check journal paint on a disposable phone
+on:
+  push:
+    branches: [sunny-farmstead-play]
+    paths: ['farm3d/preview/paint-check.cjs','.github/workflows/sunny-paint-check.yml']
+permissions:
+  contents: read
+jobs:
+  mobile:
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [compact]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /farm3d/*
+            !/farm3d/evidence/
+            !/farm3d/tests/
+            /farm3d/tests/package*.json
+            /farm3d/tests/helpers/ci-isolated-runner.cjs
+            farm/icon-*.png
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund && ./node_modules/.bin/playwright install --with-deps chromium
+        working-directory: farm3d/tests
+      - name: Prepare checksum-pinned CC0 scans and Blender
+        run: |
+          node farm3d/tools/visual-studio/maps.cjs
+          sudo apt-get install -y --no-install-recommends blender
+      - name: Prepare portable bundler
+        run: npm install --prefix visual-deps --ignore-scripts --no-audit --no-fund esbuild@0.25.12
+      - name: Test the portable file and offline installed farm
+        run: |
+          runner=farm3d/tests/helpers/ci-isolated-runner.cjs
+          echo "cdb1d4ad2da88964c10053ce34bfd3e269cb929fecb7e4d6314a864154c9656a  $runner" | sha256sum -c -
+          node "$runner" --receipt "$RUNNER_TEMP/forge.json" --timeout-ms 180000 -- blender -b --factory-startup --python-exit-code 1 -P farm3d/tools/visual-studio/joinery.py
+          node "$runner" --receipt "$RUNNER_TEMP/mobile.json" --timeout-ms 1000000 -- node farm3d/preview/paint-check.cjs
+      - name: Report only finite measurements
+        if: always()
+        run: |
+          node -e "const s=require('fs').readFileSync('visual-evidence/journey.json','utf8'); if(s.length<5100 && /^[{}\\w.,:\\[\\]\"-]+$/.test(s)) console.log('MEASURE',JSON.stringify(JSON.parse(s)))"
+          node farm3d/tools/visual-studio/sheet.cjs
