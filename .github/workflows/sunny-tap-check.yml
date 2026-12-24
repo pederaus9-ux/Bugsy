@@ -1,4 +1,4 @@
-name: Check the shared Sunny Acres preview
+name: Check all 47 matched farm photos and 12 references
 on:
   push:
     branches: [sunny-farmstead-play]
@@ -22,12 +22,17 @@ jobs:
       - name: Check the public link and the exact hosted files
         run: |
           set -eu
-          curl -fsSL --retry 3 'https://htmlpreview.github.io/?https://github.com/pederaus9-ux/Bugsy/blob/sunny-farmstead-play/farm3d/preview/index.html' -o preview-ui.html
+          curl -fsSL --retry 3 'https://htmlpreview.github.io/?https://github.com/pederaus9-ux/Bugsy/blob/sunny-farmstead-play/farm3d/preview/review/index.html' -o preview-ui.html
           curl -fsSL --retry 3 'https://htmlpreview.github.io/htmlpreview.js' -o preview-ui.js
           curl -fsSL --retry 3 'https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/index.html' -o viewer.html
           curl -fsSL --retry 3 'https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/farm.txt' -o farm-data.txt
           cmp viewer.html farm3d/preview/index.html
           cmp farm-data.txt farm3d/preview/farm.txt
+          review='https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review'
+          for p in farm3d/preview/review/index.html farm3d/preview/review/*.jpg farm3d/preview/review/*.png; do
+            curl -fsSL --retry 3 "$review/$(basename "$p")" -o verify-review.bin
+            cmp verify-review.bin "$p"
+          done
       - uses: actions/setup-node@v6
         with:
           node-version: 22
@@ -41,4 +46,4 @@ jobs:
       - name: Check the preview result
         if: always()
         run: |
-          node -e "const fs=require('fs');if(fs.existsSync('tap-result.json'))console.log('MEASURE',JSON.stringify(require('./tap-result.json')));for(const k of ['view','walk','hud','journal','stable','ridge','failure']){const p='tap-'+k+'.jpg';if(!fs.existsSync(p))continue;const data=fs.readFileSync(p);if(data.length<210000&&data.readUInt16BE(0)===65496)for(const part of data.toString('base64').match(/.{1,4000}/g))console.log('PLATE '+k+' '+part)}"
+          node -e "const fs=require('fs');if(fs.existsSync('tap-result.json'))console.log('MEASURE',JSON.stringify(require('./tap-result.json')));for(const k of ['gallery','targets','failure']){const p='tap-'+k+'.jpg';if(!fs.existsSync(p))continue;const data=fs.readFileSync(p);if(data.length<210000&&data.readUInt16BE(0)===65496)for(const part of data.toString('base64').match(/.{1,4000}/g))console.log('PLATE '+k+' '+part)}"

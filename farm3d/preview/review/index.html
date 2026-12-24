@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Sunny Acres · Before and after</title>
+<style>
+.refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px}
+.refs article{display:flex;flex-direction:column;justify-content:space-between;gap:12px;background:#fffcf4;border:1px solid #ddd2ba;padding:17px 19px 12px;border-radius:14px}
+.refs .game{display:block;background-color:#eee6cf;aspect-ratio:16/9;border-radius:10px;margin-bottom:14px}
+.refs .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:center;border-radius:10px;margin:0 0 14px;overflow:hidden;background:#eee9d9}
+.refs .pair .game,.refs .pair a{aspect-ratio:1/1;display:block;margin:0;border-radius:0}
+.refs .pair img{width:100%;height:100%;object-fit:contain}
+.refs .credit{display:block;margin-top:8px;font-weight:500}
+.refs .credit a{display:inline;font-size:13px}
+.refs h3{font:700 21px Georgia,serif;margin:0 0 4px;letter-spacing:-.024em}
+.refs article div+div{display:flex;align-items:center;gap:14px}
+.refs button{font-size:13px;margin-left:auto;padding:0 12px;background:#f8efd9}
+.refs a{display:inline-flex;align-items:center;min-height:44px;font-size:14px;text-decoration-color:#b78149;text-underline-offset:4px}
+.flex a{font-size:13px;color:#145844}
+
+*{box-sizing:border-box}
+body{background:#fcf5e4;color:#173f37;margin:0;font:550 15px/1.5 system-ui,sans-serif}
+main,header{width:min(95vw,900px);margin:auto}
+header,nav,.flex{display:flex;gap:10px;align-items:center;justify-content:space-between}
+header{padding:17px 0;border-bottom:1px solid #b1ba9a}
+h1,h2{font:700 clamp(24px,5vw,42px)/1 Georgia,serif;letter-spacing:-.043em;margin:0}
+h1{font-style:italic}
+a{color:inherit}button,.go,select{border:1px solid #d4c8aa;border-radius:16px;background:#fffcf4;color:#154839;cursor:pointer;font:700 14px system-ui;padding:0 15px;min-height:44px}
+.go{display:inline-flex;align-items:center;background:#1e5e4a;color:white;text-decoration:none;white-space:nowrap;border:none}
+nav{margin:17px 0}nav select{min-width:0;flex:1}button{font-size:19px;min-width:46px}
+#photo{position:relative;overflow:hidden;border-radius:16px;aspect-ratio:16/9;background:#284b40;--x:45%;box-shadow:0 6px 20px #3a392a24}
+#photo div,.game{background-repeat:no-repeat;background-size:cover}
+#photo div{background-position:center}
+#photo div,#split{position:absolute;inset:0}
+#old{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+#split{opacity:0;width:100%;height:100%;margin:0;cursor:ew-resize;z-index:3;touch-action:pan-y}
+#photo:focus-within{outline:3px solid #c18528}
+#photo i{position:absolute;top:0;height:100%;left:var(--x);border-left:2px solid white;filter:drop-shadow(1px 0 4px #171f1d55)}
+#photo i:after{content:'‹ ›';width:38px;height:38px;position:absolute;top:50%;transform:translate(-50%,-50%);background:white;display:grid;place-items:center;border-radius:50%;font:800 20px system-ui}
+#photo b{position:absolute;top:14px;color:#fffbec;background:#0a2a23d9;border-radius:12px;padding:6px 12px;font-size:12px}
+#left{left:14px}#right{right:14px}
+small{color:#526c60;font-size:13px}
+.flex{margin:14px 1px}
+h2{margin-top:32px;font-size:30px}
+p{max-width:70ch}
+#album{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,362px),1fr));gap:14px}
+figure{margin:0;background:#fffcf3;border-radius:14px;overflow:hidden;border:1px solid #e1d5b9}
+figcaption{padding:8px 14px}
+img{width:100%;height:auto;display:block}
+table{border-collapse:collapse;width:100%;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{padding:7px 2px;border-bottom:1px solid #d7d7bc}
+td:first-child,th:first-child{text-align:left}
+footer{padding:16px 0 32px}
+@media(orientation:landscape) and (max-height:510px){header{padding:5px 0}main,header{width:min(96vw,680px)}nav{margin:6px 0}#photo{max-height:calc(100dvh - 115px);margin:auto}}
+</style></head>
+<body>
+<header><h1>Sunny Acres</h1><a class="go" href="https://htmlpreview.github.io/?https://github.com/pederaus9-ux/Bugsy/blob/sunny-farmstead-play/farm3d/preview/index.html">Play Summer Fair ›</a></header>
+<main>
+<nav><button id="prev" aria-label="Previous scene">‹</button><select id="select" aria-label="Select a scene"></select><button id="next" aria-label="Next scene">›</button></nav>
+<section id="photo" aria-label="Drag to reveal the original farm">
+<div id="new"></div><div id="old"></div><b id="left">Original v94</b><b id="right">Summer Fair</b>
+<i></i><input type="range" id="split" value="45" min="0" max="100" aria-label="Percentage showing the original"></section>
+<div class="flex"><small>Drag to compare</small><a id="jumpRefs" href="#targets">Reference photos ↓</a><small id="index"></small></div>
+<p>Matched camera setups on separate guest farms. Portraits use the same marked position and a framing distance scaled to the subject. The original uses High. Summer Fair uses High for the initial overview and the 12 architecture scenes, and Maximum for the other detailed views. Moving animals, clouds and individual plants can differ between captures. Open the current <a id="link-old" target="_blank" rel="noopener">original</a> or <a id="link-new" target="_blank" rel="noopener">updated</a> screenshot at 960 × 540. <a href="https://github.com/pederaus9-ux/Bugsy/actions/runs/51646683747">Build and test results</a>.</p>
+<h2 id="targets">Photographic targets</h2>
+<p>Open the original photo, then use “In game” to bring up its matching view above. The photos are independent references. Each pair shows a real photograph on the left and a game screenshot on the right. Detail links lead to a second reference for that subject. The unmodified Wikimedia Commons thumbnails are credited below each pair. The photos only appear in this review.</p>
+<div class="refs">
+<article><div><div class="pair"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3ABeautiful_Post_and_Beam_Horse_Barn.JPG"><img class="ref" loading="lazy" alt="Timber stable reference" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/ref36.jpg"></a></div><h3>Timber stable</h3><small>Follow the diagonal braces between posts and the way the loft sits above the stalls.</small><small class="credit"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3ABeautiful_Post_and_Beam_Horse_Barn.JPG">Photo by Vermont Timber Works Inc.</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a></small></div><div><a href="https://commons.wikimedia.org/wiki/File%3ABeautiful_Post_and_Beam_Horse_Barn.JPG" target="_blank" rel="noopener noreferrer">Photo ↗</a><a href="https://www.barnyard.com/sites/default/files/styles/full_page/public/uploads/2024-08/42_x_46_belmont_saratoga_barn_8737_cohasset_ma-of3a1092.jpg?itok=ONAMsVdE" target="_blank" rel="noopener noreferrer">Detail ↗</a><button type="button" data-stop="36">In game ↑</button></div></article>
+<article><div><div class="pair"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3ADairy_Farm_with_Two_Silos_-_panoramio.jpg"><img class="ref" loading="lazy" alt="Wisconsin dairy reference" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/ref38.jpg"></a></div><h3>Wisconsin dairy</h3><small>Compare the spacing of the long roofs, the low barns and the height of the silos.</small><small class="credit"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3ADairy_Farm_with_Two_Silos_-_panoramio.jpg">Photo by Corey Coyle</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a></small></div><div><a href="https://commons.wikimedia.org/wiki/File%3ADairy_Farm_with_Two_Silos_-_panoramio.jpg" target="_blank" rel="noopener noreferrer">Photo ↗</a><a href="https://www.wisconsinhistory.org/WHPD-Images/web/113679.jpg" target="_blank" rel="noopener noreferrer">Detail ↗</a><button type="button" data-stop="38">In game ↑</button></div></article>
+<article><div><div class="pair"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3ASmall_stone_barn_in_field_on_east_side_of_Hargill_Lane_-_geograph.org.uk_-_8391929.jpg"><img class="ref" loading="lazy" alt="Hill farm reference" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/ref37.jpg"></a></div><h3>Hill farm</h3><small>Look at the stonework and how the building settles into the hillside.</small><small class="credit"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3ASmall_stone_barn_in_field_on_east_side_of_Hargill_Lane_-_geograph.org.uk_-_8391929.jpg">Small stone barn in field on east side of Hargill Lane by Roger Templeman</a> · <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 2.0</a></small></div><div><a href="https://commons.wikimedia.org/wiki/File%3ASmall_stone_barn_in_field_on_east_side_of_Hargill_Lane_-_geograph.org.uk_-_8391929.jpg" target="_blank" rel="noopener noreferrer">Photo ↗</a><a href="https://cdn.sanity.io/images/nxpteyfv/media-studio/2a5649083404b105338ac04cbe1fe797106b1550-3000x2000.jpg" target="_blank" rel="noopener noreferrer">Detail ↗</a><button type="button" data-stop="37">In game ↑</button></div></article>
+<article><div><div class="pair"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3ABackyard_chicken_coop_with_green_roof.jpg"><img class="ref" loading="lazy" alt="Garden coop reference" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/ref39.jpg"></a></div><h3>Garden coop</h3><small>Look at the raised house, ramp and separate covered run.</small><small class="credit"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3ABackyard_chicken_coop_with_green_roof.jpg">Photo by Josh Larios</a> · <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 2.0</a></small></div><div><a href="https://commons.wikimedia.org/wiki/File%3ABackyard_chicken_coop_with_green_roof.jpg" target="_blank" rel="noopener noreferrer">Photo ↗</a><a href="https://i.pinimg.com/originals/af/cf/4f/afcf4f8abc12c5b6fcca94a1bdf26601.jpg" target="_blank" rel="noopener noreferrer">Detail ↗</a><button type="button" data-stop="39">In game ↑</button></div></article>
+<article><div><div class="pair"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3ABoulangerie-p%C3%A2tisserie_rue_Timbaud.jpg"><img class="ref" loading="lazy" alt="Provençal bakery reference" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/ref42.jpg"></a></div><h3>Provençal bakery</h3><small>Compare the dark framing, glazed frontage and projecting canopy.</small><small class="credit"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3ABoulangerie-p%C3%A2tisserie_rue_Timbaud.jpg">Photo by Thomon</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></small></div><div><a href="https://commons.wikimedia.org/wiki/File%3ABoulangerie-p%C3%A2tisserie_rue_Timbaud.jpg" target="_blank" rel="noopener noreferrer">Photo ↗</a><a href="https://dynamic-media-cdn.tripadvisor.com/media/photo-o/26/e3/4a/37/great-bakery.jpg?h=1200&amp;s=1&amp;w=1200" target="_blank" rel="noopener noreferrer">Detail ↗</a><button type="button" data-stop="42">In game ↑</button></div></article>
+<article><div><div class="pair"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3APrim%27Holstein_head.jpg"><img class="ref" loading="lazy" alt="Holstein reference" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/ref22.jpg"></a></div><h3>Holstein</h3><small>The broad nose, cheek profile and change from hair to soft muzzle.</small><small class="credit"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3APrim%27Holstein_head.jpg">Photo by Tsaag Valren</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></small></div><div><a href="https://commons.wikimedia.org/wiki/File%3APrim%27Holstein_head.jpg" target="_blank" rel="noopener noreferrer">Photo ↗</a><button type="button" data-stop="22">In game ↑</button></div></article>
+<article><div><div class="pair"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3AHorse_Profile.JPG"><img class="ref" loading="lazy" alt="Horse profile reference" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/ref23.jpg"></a></div><h3>Horse profile</h3><small>The long face, eye position and taper from jaw to nose.</small><small class="credit"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3AHorse_Profile.JPG">Photo by MarkBuckawicki</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0</a></small></div><div><a href="https://commons.wikimedia.org/wiki/File%3AHorse_Profile.JPG" target="_blank" rel="noopener noreferrer">Photo ↗</a><button type="button" data-stop="23">In game ↑</button></div></article>
+<article><div><div class="pair"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3ASuffolk_closeup_Flanders.jpg"><img class="ref" loading="lazy" alt="Suffolk sheep reference" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/ref27.jpg"></a></div><h3>Suffolk sheep</h3><small>Notice the short dark hair on the face, drooping ears and deep folds of fleece at the neck.</small><small class="credit"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3ASuffolk_closeup_Flanders.jpg">Photo by agriflanders</a> · <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 2.0</a></small></div><div><a href="https://commons.wikimedia.org/wiki/File%3ASuffolk_closeup_Flanders.jpg" target="_blank" rel="noopener noreferrer">Photo ↗</a><button type="button" data-stop="27">In game ↑</button></div></article>
+<article><div><div class="pair"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3ABuff_Orpington.JPG"><img class="ref" loading="lazy" alt="Orpington hen reference" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/ref21.jpg"></a></div><h3>Orpington hen</h3><small>The curve of the chest, overlapping feathers and upright comb.</small><small class="credit"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3ABuff_Orpington.JPG">Photo by Smudger94</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a></small></div><div><a href="https://commons.wikimedia.org/wiki/File%3ABuff_Orpington.JPG" target="_blank" rel="noopener noreferrer">Photo ↗</a><button type="button" data-stop="21">In game ↑</button></div></article>
+<article><div><div class="pair"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3AGolden_Retriever_standing_Tucker.jpg"><img class="ref" loading="lazy" alt="Golden retriever reference" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/ref19.jpg"></a></div><h3>Golden retriever</h3><small>The line of the back, ear length and fringe on the tail.</small><small class="credit"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3AGolden_Retriever_standing_Tucker.jpg">Photo by Edward</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a></small></div><div><a href="https://commons.wikimedia.org/wiki/File%3AGolden_Retriever_standing_Tucker.jpg" target="_blank" rel="noopener noreferrer">Photo ↗</a><button type="button" data-stop="19">In game ↑</button></div></article>
+<article><div><div class="pair"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3ATabby_cat_portrait.jpg"><img class="ref" loading="lazy" alt="Tabby reference" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/ref20.jpg"></a></div><h3>Tabby</h3><small>The fine forehead markings, nose and light around the eyes.</small><small class="credit"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3ATabby_cat_portrait.jpg">Photo by Wikipedbeing</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a></small></div><div><a href="https://commons.wikimedia.org/wiki/File%3ATabby_cat_portrait.jpg" target="_blank" rel="noopener noreferrer">Photo ↗</a><button type="button" data-stop="20">In game ↑</button></div></article>
+<article><div><div class="pair"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3AOveralls_on_farmer%2C_Grundy_County%2C_Iowa_8a05969v.jpg"><img class="ref" loading="lazy" alt="Field workwear reference" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/ref18.jpg"></a></div><h3>Field workwear</h3><small>Follow the crossed denim straps and the creases running out from the back seam.</small><small class="credit"><a target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File%3AOveralls_on_farmer%2C_Grundy_County%2C_Iowa_8a05969v.jpg">Photo by John Vachon</a> · <a href="https://commons.wikimedia.org/wiki/File%3AOveralls_on_farmer%2C_Grundy_County%2C_Iowa_8a05969v.jpg#Licensing" target="_blank" rel="noopener noreferrer">Public domain (US)</a></small></div><div><a href="https://commons.wikimedia.org/wiki/File%3AOveralls_on_farmer%2C_Grundy_County%2C_Iowa_8a05969v.jpg" target="_blank" rel="noopener noreferrer">Photo ↗</a><a href="https://static.wixstatic.com/media/1af265_375a20ecc55147c38fdb6df819c06550~mv2.png/v1/fill/w_980%2Ch_980%2Cal_c%2Cq_90%2Cusm_0.66_1.00_0.01%2Cenc_avif%2Cquality_auto/1af265_375a20ecc55147c38fdb6df819c06550~mv2.png" target="_blank" rel="noopener noreferrer">Detail ↗</a><button type="button" data-stop="18">In game ↑</button></div></article>
+</div>
+<h2>The field journal</h2>
+<p>Touch controls, butterfly spotting, and the balloon ride on a simulated phone.</p>
+<div id="album"><figure><img alt="Journal" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/fair0.jpg" loading="lazy"><figcaption>Journal</figcaption></figure><figure><img alt="Fair rewards" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/fair1.jpg" loading="lazy"><figcaption>Fair rewards</figcaption></figure><figure><img alt="Clover Lane" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/fair2.jpg" loading="lazy"><figcaption>Clover Lane</figcaption></figure><figure><img alt="Foxglove Ridge" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/fair3.jpg" loading="lazy"><figcaption>Foxglove Ridge</figcaption></figure><figure><img alt="Ribbon flight" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/fair4.jpg" loading="lazy"><figcaption>Ribbon flight</figcaption></figure><figure><img alt="Pinned quests" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/tour0.jpg" loading="lazy"><figcaption>Pinned quests · 640 × 320</figcaption></figure><figure><img alt="Copperleaf Stables" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/tour1.jpg" loading="lazy"><figcaption>Copperleaf Stables · 640 × 320</figcaption></figure><figure><img alt="Shepherd’s Fold" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/tour2.jpg" loading="lazy"><figcaption>Shepherd’s Fold · 640 × 320</figcaption></figure><figure><img alt="Clover Dairy" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/tour3.jpg" loading="lazy"><figcaption>Clover Dairy · 640 × 320</figcaption></figure><figure><img alt="Rose Cottage" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/tour4.jpg" loading="lazy"><figcaption>Rose Cottage · 640 × 320</figcaption></figure><figure><img alt="Skinned first-person hands" src="https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/first.jpg" loading="lazy"><figcaption>Authored hands and touch controls</figcaption></figure></div>
+<h2>Renderer measurements</h2>
+<p>Median of eight timed renders at 960 × 540, after two warm-ups. Each includes the scene, compositor and a pixel readback. Chromium ran on the same GitHub runner using software WebGL. These measurements cannot predict phone frame rates.</p>
+<table><thead><tr><th>View</th><th>ms</th><th>Draws</th><th>Triangles</th></tr></thead><tbody><tr><td>v94 High</td><td>988</td><td>713</td><td>1,138,341</td></tr><tr><td>Fair High</td><td>1,316</td><td>878</td><td>1,799,496</td></tr><tr><td>Battery</td><td>959</td><td>857</td><td>1,133,645</td></tr><tr><td>Balanced</td><td>1,037</td><td>863</td><td>1,420,255</td></tr><tr><td>Maximum</td><td>1,582</td><td>877</td><td>2,590,549</td></tr></tbody></table>
+<footer><a href="https://github.com/pederaus9-ux/Bugsy/pull/122">Review pull request #122</a></footer>
+</main>
+<script>
+(()=>{
+const base='https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-farmstead-play/farm3d/preview/review/';
+const views=['Farm overview','Barn entrance','Crop rows','Farmer','Cow','Horse','Sheep','Hen','Dog','Cat','Third person','First person','Morning','Golden hour','Rain','Snow','Night','Noon','Farmer portrait','Dog portrait','Cat portrait','Chicken portrait','Cow portrait','Horse portrait','Wide view','Paddocks','Workshops','Sheep portrait','Touch interface','Overhead','Silo','Water trough','Mill','Summer trees','Winter trees','Autumn harvest','Horse stable','Sheep fold','Dairy courtyard','Chicken coop','Dog bed','Cat bed','Bakery and mills','Weaving room and dairy','Market stall','Workshop roofs','Sheep entrance','Stables at night'];
+const get=id=>document.getElementById(id);
+const picker=get('select'),photo=get('photo'),split=get('split');
+views.forEach((name,i)=>{if(i!==29)picker.add(new Option(name,String(i)))});
+function paint(){
+  const i=+picker.value;
+
+  for(const [key,prefix] of [['old','before'],['new','after']]){
+    const el=get(key);
+    const url=base+prefix+i+(i===28?'.png':'.jpg');
+    el.style.backgroundImage='url("'+url+'")';get('link-'+key).href=url;
+  }
+  get('index').textContent=(picker.selectedIndex+1)+' of '+picker.length;
+}
+split.oninput=()=>{photo.style.setProperty('--x',split.value+'%');get('left').hidden=split.value<20;get('right').hidden=split.value>80};
+picker.onchange=paint;
+get('jumpRefs').onclick=event=>{event.preventDefault();get('targets').scrollIntoView({block:'start'})};
+picker.value='36';
+for(const b of document.querySelectorAll('[data-stop]')){
+ const i=+b.dataset.stop;
+ const tile=document.createElement('span');tile.className='game';
+ tile.style.backgroundImage='url("'+base+'after'+i+'.jpg")';
+ const card=b.closest('article'),pair=card.querySelector('.pair');
+ if(pair)pair.append(tile);else card.firstElementChild.prepend(tile);
+ b.onclick=()=>{
+ picker.value=b.dataset.stop;split.value=14;split.oninput();paint();
+ document.querySelector('nav').scrollIntoView({block:'start'});picker.focus({preventScroll:true});
+ };
+}
+const shift=n=>{picker.selectedIndex=(picker.selectedIndex+n+picker.length)%picker.length;paint()};
+get('prev').onclick=()=>shift(-1);get('next').onclick=()=>shift(1);
+paint();
+})();
+</script></body></html>
