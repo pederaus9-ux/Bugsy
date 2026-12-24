@@ -6,7 +6,7 @@ const suites=[
   ['farmer3d.browser.cjs','farmer3d-walk.browser.cjs','farmer3d-evidence.browser.cjs','recovery-startup.browser.cjs','farmer-depth.browser.cjs','scene-polish.browser.cjs','phase7m-color.browser.cjs'],
   ['accessibility.browser.cjs','seed-selection.browser.cjs']
 ];
-const job=+process.argv[2],out=[];
+suites[0]=['scene-polish.browser.cjs'];const job=+process.argv[2],out=[];
 function save(){fs.writeFileSync('summer-phase.json',JSON.stringify(out))}
 for(const [n,f]of suites[job].entries()){
  const row=[n,0,0,0];out.push(row);save();

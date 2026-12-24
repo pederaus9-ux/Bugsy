@@ -70,7 +70,7 @@ export function fieldMaterials({M,ground,renderer,leafMat,grass,windU}){
   `,{stRock:rock,stSoil:path},'roughnessFactor=mix(roughnessFactor,.085,puddle);');
   M.tilled.map=scan('forest_ground_04','diff',1.2,1.2);
   M.tilled.normalMap=scan('forest_ground_04','nor_gl',1.2,1.2);
-  M.tilled.color.set(0xa87d5b);M.tilled.normalScale.set(.62,.62);
+  M.tilled.color.set(0xa87d5b);M.tilled.normalScale.set(.18,.18);
   M.red.normalMap=scan('rough_wood','nor_gl',1.7,.74);M.red.normalScale.set(.31,.31);
   M.roof.normalMap=scan('corrugated_iron','nor_gl',.62,.85);
   M.roof.roughnessMap=scan('corrugated_iron','rough',.62,.85);

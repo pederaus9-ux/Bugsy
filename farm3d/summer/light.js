@@ -136,29 +136,33 @@ export function daylight(o){
     if(eco||balanced||(q==='auto'&&o.phone)){bloom.enabled=false;setShadow(1024)}
     for(const tile of tiles)tile.count=Math.floor(tile.instanceMatrix.count*(eco?.25:balanced?.55:q==='auto'&&o.phone?.6:1));
   }
-  return {configure,emit:(p,h)=>{if(!G.reducedMotion())dust.emit(p,h)},
+  // Re-applying the same preset resets the base renderer too. Restore its
+  // full lighting immediately so no frame sees mismatched exposure and fog.
+  function applyLighting(){
+    const p=o.preset();
+    previous=p;season=o.season();setSky(season,p);
+    border.m.color.set(season==='winter'?0xbcdbff:season==='fall'?0xece0ad:0xd8f2dd);
+    const evening=p.sunEl<15,night=!!p.night,cloud=!!(p.rain||p.snow);
+    scene.environmentIntensity=night?.16:cloud?.36:.44;
+    sun.intensity=p.sunI*(evening?.86:1.09);
+    hemi.intensity=p.hemiI*(night?1.21:1.1);
+    rim.color.set(night?0x6693fa:evening?0xffae61:0xffebc3);
+    rim.intensity=night?.23:cloud?.12:evening?.87:.42;
+    lamp.intensity=night?3.8:evening?.42:0;
+    lamp.position.set(0,3.93,6.14);
+    o.M.glass.emissiveIntensity=night?1.22:evening?.37:.03;
+    renderer.toneMappingExposure=night?1.32:evening?1.09:p.snow?.89:p.rain?1.05:1.04;
+    skin.uVig.value=night?.23:.138;skin.uSat.value=night?.91:cloud?.85:.94;
+    skin.uContrast.value=night?1.01:1.055;
+    bloom.strength=night?.44:evening?.21:.1;
+    bloom.threshold=.96;
+    scene.fog.density=p.night?.007:p.rain?.013:p.snow?.011:o.walking()?.0056:.0037;
+  }
+  return {configure,applyLighting,emit:(p,h)=>{if(!G.reducedMotion())dust.emit(p,h)},
     update(dt,t){
       motion.value=G.reducedMotion()?0:t;
       const p=o.preset();
-      if(previous!==p||season!==o.season()){
-        previous=p;season=o.season();setSky(season,p);
-        border.m.color.set(season==='winter'?0xbcdbff:season==='fall'?0xece0ad:0xd8f2dd);
-        const evening=p.sunEl<15,night=!!p.night,cloud=!!(p.rain||p.snow);
-        scene.environmentIntensity=night?.16:cloud?.36:.44;
-        sun.intensity=p.sunI*(evening?.86:1.09);
-        hemi.intensity=p.hemiI*(night?1.21:1.1);
-        rim.color.set(night?0x6693fa:evening?0xffae61:0xffebc3);
-        rim.intensity=night?.23:cloud?.12:evening?.87:.42;
-        lamp.intensity=night?3.8:evening?.42:0;
-        lamp.position.set(0,3.93,6.14);
-        o.M.glass.emissiveIntensity=night?1.22:evening?.37:.03;
-        renderer.toneMappingExposure=night?1.32:evening?1.09:p.snow?.89:p.rain?1.05:1.04;
-        skin.uVig.value=night?.23:.138;skin.uSat.value=night?.91:cloud?.85:.94;
-        skin.uContrast.value=night?1.01:1.055;
-        bloom.strength=night?.44:evening?.21:.1;
-        bloom.threshold=.96;
-      }
-      scene.fog.density=p.night?.007:p.rain?.013:p.snow?.011:o.walking()?.0056:.0037;
+      if(previous!==p||season!==o.season())applyLighting();
       for(const fx of [rain,snow])if(fx.visible){
         const focus=o.walking()?camera.position:o.target;
         fx.position.set(Math.round(focus.x/16)*16,0,Math.round(focus.z/16)*16);

@@ -2637,6 +2637,7 @@ const PRESETS = {
   night:{cover:.3, cloud:0x2c3552, shade:0x0e1426, animalGlow:.06, sunEl:40, sunAz:-50, sunCol:0x8fa8ff, sunI:.8, hemiSky:0x2a3d66, hemiGnd:0x141a24, hemiI:.62, top:0x050a1c, hor:0x1c2a4c, fog:.006, exp:1.3, night:1, bloom:.8},
 };
 let P = PRESETS.golden, wind = 0; const sunDir = new THREE.Vector3();
+let studio = null;
 let fairSky = null;
 let weatherSeason = null; // the season the current look was built for (see applyWeather)
 function setPreset(name) {
@@ -3463,7 +3464,10 @@ function ultra(on) {
     setQuality(G.PREFS.quality || "auto"); // also resizes the screen buffers
   }
 }
-function walkLook() { if (scene.fog && P) scene.fog.density = visualFog(walk ? Math.max(P.fog * 2.2, .007) : P.fog); }
+function walkLook() {
+  if (studio) studio.applyLighting();
+  else if (scene.fog && P) scene.fog.density = visualFog(walk ? Math.max(P.fog * 2.2, .007) : P.fog);
+}
 function maxAnisotropy() {
   const a = renderer.capabilities.getMaxAnisotropy();
   scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k of ["map", "normalMap", "roughnessMap", "emissiveMap", "alphaMap"]) {
@@ -3472,7 +3476,7 @@ function maxAnisotropy() {
 function boostNormals(on) {
   scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m.normalMap && m.normalScale && m !== ground.material) {
     if (!m.userData.ns0) m.userData.ns0 = m.normalScale.clone();
-    m.normalScale.copy(m.userData.ns0).multiplyScalar(on ? 1.38 : 1); } });
+    m.normalScale.copy(m.userData.ns0).multiplyScalar(on ? (m === M.tilled ? 2.6 : 1.38) : 1); } });
   // the grass ground has no bump map of its own: the first time, make one from the grass photo
   if (on && !ULTRA.groundNormal && groundTex.image && groundTex.image.width) {
     const n = 512, [c, x] = canvas(n); x.drawImage(groundTex.image, 0, 0, n, n);
@@ -5003,7 +5007,7 @@ function presentHerd() {
     presentedHerd.add(rig);
   }
 }
-const studio=daylight({G,M,plots,phone:PHONE,target:cam.target,ground,grass:GRASS.grass,windU,leafMat,scene,renderer,camera,composer,grade,bloom,sun,hemi,rain,snow,setShadow,lamp,tiltH,tiltV,season:()=>fairSky?(fairSky==="snow"?"winter":"summer"):G.THEME.season,preset:()=>P,walking:()=>!!walk});
+studio=daylight({G,M,plots,phone:PHONE,target:cam.target,ground,grass:GRASS.grass,windU,leafMat,scene,renderer,camera,composer,grade,bloom,sun,hemi,rain,snow,setShadow,lamp,tiltH,tiltV,season:()=>fairSky?(fairSky==="snow"?"winter":"summer"):G.THEME.season,preset:()=>P,walking:()=>!!walk});
 document.addEventListener("click",e=>{if(e.target.closest?.("[data-act=look],[data-act=wxOff]"))fairSky=null;},true);
 graphicsOptions(G);
 const fair=almanac({G,scene,cam,view,plots,sites:()=>({chicken:chickenYard,cow:cowYard,...remainingYards}),shops:()=>buildings,foliage:leafMat,project:key=>GV.screenPos(key),preset:()=>P,ready:()=>!walk&&!editMode&&!wardrobeOn&&!visiting&&!animalPenEditing&&!photoMode&&!intro&&!inBarn&&!G.panel&&document.getElementById("authGate").hidden,focus:focusOn,openSeeds,sky:()=>fairSky,setSky:name=>{fairSky=name==="local"?null:name;setPreset(fairSky||G.lookNow());}});
