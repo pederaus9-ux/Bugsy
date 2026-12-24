@@ -69,6 +69,12 @@ test('production account, saves, economy, AI and geometry controllers keep the v
   for (const [f,id] of Object.entries(pins))assert.equal(blob(read(f)),id,f);
   const page=read('farm3d/index.html').toString();
   assert.match(page,/let fairSky = null;/);
+  const herd=s=>s.slice(s.indexOf('class Beast {'),s.indexOf('animals.push(new Beast(')+120);
+  assert(herd(page).length>25000);
+  assert.equal(herd(page),herd(previous('index.html',page)),'Animal AI, collision and pen behavior unchanged');
+  assert(page.includes('skinStock(rig, animal.kind)'));
+  assert(page.includes('presentHerd();'));
+  assert.match(read('farm3d/summer/journal.css').toString(),/#fairPin\{[^}]*min-height:46px/);
   assert(!page.includes('sunny-studio-'));
   const main=read('farm3d/game.js').toString(),journal=read('farm3d/summer/almanac.js').toString();
   for(const label of main.split('const QUESTS = [')[1].split('];')[0].matchAll(/m:"(\w+)", t:"([^"]+)"/g))assert(journal.includes(JSON.stringify(label[1])+': '+JSON.stringify(label[2])));

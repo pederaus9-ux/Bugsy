@@ -1767,7 +1767,6 @@ class Beast {
       vel:new THREE.Vector2(), phase:rnd() * 10, facing:1, hop:0, lastPos:new THREE.Vector2(x, z), stuckT:0,
       need:{hunger:rnd() * .5, tired:rnd() * .5, lonely:rnd() * .6}, emoteT:0, label:"Looking around"});
     this.rig3d = live || (Cow3D && kind === "cow" ? A : null);
-if(this.rig3d){skinStock(this.rig3d,kind);finish(this.rig3d.card.material);}
     this.pen = penOf(kind); this.face = 1; this.lean = 0; this.lastSpd = 0; this.ref = ref;
     // a steady bubble for "I have something for you" (eggs ready, a gift…), separate from passing moods
     this.status = new THREE.Sprite(emoteMat("🥚")); this.status.scale.setScalar(.7); this.status.position.y = S.h + .5; this.status.visible = false; this.g.add(this.status);
@@ -4932,8 +4931,9 @@ function frame() {
   if (rain.visible) { rain.position.y = -((t * 22) % 30); rain.position.x = camera.position.x * 0; }
   if (snow.visible) { snow.position.y = -((t * 1.6) % 30); snow.position.x = Math.sin(t * .4) * 1.5; }
   utilityLights.update(walk?camera.position:cam.target,!!P.night);
+  presentHerd();
   studio.update(dt,t);
-fair(dt,t);
+  fair(dt,t);
 if (perf) perf.render(); else composer.render();
   perf?.record(performance.now());
   try { window.saMetrics?.frame(performance.now()); } catch {}
@@ -4991,6 +4991,17 @@ function setQuality(q) {
   if(q==="maximum") QUALITY.pr=devicePixelRatio||1;
   applySize();
   studio.configure(q); if (QUALITY.auto) watchFrames();
+}
+// Bind cosmetic geometry on first draw, outside the animal simulation.
+const presentedHerd = new WeakSet();
+function presentHerd() {
+  for (const animal of animals) {
+    const rig = animal.rig3d;
+    if (!rig?.card?.isSkinnedMesh || presentedHerd.has(rig)) continue;
+    skinStock(rig, animal.kind);
+    finish(rig.card.material);
+    presentedHerd.add(rig);
+  }
 }
 const studio=daylight({G,M,plots,phone:PHONE,target:cam.target,ground,grass:GRASS.grass,windU,leafMat,scene,renderer,camera,composer,grade,bloom,sun,hemi,rain,snow,setShadow,lamp,tiltH,tiltV,season:()=>fairSky?(fairSky==="snow"?"winter":"summer"):G.THEME.season,preset:()=>P,walking:()=>!!walk});
 document.addEventListener("click",e=>{if(e.target.closest?.("[data-act=look],[data-act=wxOff]"))fairSky=null;},true);

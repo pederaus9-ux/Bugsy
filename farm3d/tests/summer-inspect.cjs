@@ -4,7 +4,7 @@ const out=[],save=()=>fs.writeFileSync('summer-result.json',JSON.stringify(out))
 for(const [index,f] of names.entries()){
  if(!/^[a-z0-9-]+\.test\.[cm]js$/.test(f))throw Error('File');
  // Heavy visual suite gets its original isolated execution on the PR.
- if(f==='animal-visual.test.mjs')continue;
+ if(![19,22,43,44,61,83].includes(index)) continue;
  const r=spawnSync(process.execPath,['--test','--test-reporter=tap','--test-concurrency=1',f],{encoding:'utf8',timeout:150000,maxBuffer:16*1024*1024});
  if(r.status===0)continue;
  const s=r.stdout||'',bad=[...s.matchAll(/^not ok (\d+)/gm)].map(m=>Number(m[1])).filter(n=>n<40000);

@@ -7,7 +7,7 @@ function blob(b) {
   return crypto.createHash('sha1').update('blob ' + Buffer.byteLength(b) + '\0').update(b).digest('hex');
 }
 const raw = fs.readFileSync(path.resolve(__dirname, '../fixtures/a54-summer-fair.json'));
-assert.equal(blob(raw), '2f9f1906574ef3467c296dcea99c7b4f15e8daa4', 'Exact A54 receipt');
+assert.equal(blob(raw), 'ce54e76bc9a73cc1c92c444686df56bc34c3aef2', 'Exact A54 receipt');
 const receipt = JSON.parse(raw);
 assert.equal(receipt.schema,1);
 assert.equal(receipt.amendment,'A54');
