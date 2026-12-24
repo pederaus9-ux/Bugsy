@@ -235,11 +235,14 @@ async function mobile(browser,url,label,replaceWorker){
 }
 async function main(){
   const mode=process.argv[2];
-  assert(['portable','worker','update'].includes(mode));
+  assert(['portable','worker','update','fair','compact'].includes(mode));
   checkpoint('launch');
   const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
   try{
-    if(mode==='portable'){
+    if(mode==='fair'||mode==='compact'){
+      const folder=pack('after');
+      await require('./festival.cjs')(browser,pathToFileURL(path.join(folder,'Sunny-Acres-after.html')).href,checkpoint,result,mode==='compact');
+    }else if(mode==='portable'){
       const folder=pack('after');
       await mobile(browser,pathToFileURL(path.join(folder,'Sunny-Acres-after.html')).href,mode);
     }else{
@@ -268,6 +271,6 @@ async function main(){
   }finally{await browser.close()}
 }
 main().catch(e=>{
-  checkpoint(result.stage,{line:+(e.stack.match(/journey\.cjs:(\d+)/)?.[1]||0),packLine:+(e.stack.match(/pack\.cjs:(\d+)/)?.[1]||0),timeout:e.name==='TimeoutError'});
+  checkpoint(result.stage,{failure:e.name?.replace(/[^a-zA-Z]/g,'').slice(0,22),cause:['Timeout','closed','crashed','attached','strict','visible','intercept','SyntaxError','ERR_','limit','bounds','Assertion','Protocol'].filter(k=>e.message.includes(k)),fairLine:+(e.stack.match(/festival\.cjs:(\d+)/)?.[1]||0),line:+(e.stack.match(/journey\.cjs:(\d+)/)?.[1]||0),packLine:+(e.stack.match(/pack\.cjs:(\d+)/)?.[1]||0),timeout:e.name==='TimeoutError'});
   process.exitCode=1;
 });

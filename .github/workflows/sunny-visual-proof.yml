@@ -1,7 +1,7 @@
-name: Sunny Acres isolated visual comparison
+name: Sunny Acres summer fair comparison
 on:
   push:
-    branches: ['codex/sunny-acres-visual-studio-20261224']
+    branches: ['codex/sunny-acres-almanac']
     paths:
       - 'farm3d/tools/visual-studio/**'
       - '!farm3d/tools/visual-studio/review/**'
@@ -10,14 +10,14 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: sunny-visual-review-${{ github.ref }}
+  group: sunny-summer-fair-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   compare:
     strategy:
       fail-fast: false
       matrix:
-        version: [before, after]
+        version: [before, after, architecture]
     runs-on: ubuntu-22.04
     timeout-minutes: 24
     steps:
@@ -35,10 +35,10 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - run: npm ci --ignore-scripts && npx playwright install --with-deps chromium
+      - run: npm ci --ignore-scripts --no-audit --no-fund && ./node_modules/.bin/playwright install --with-deps chromium
         working-directory: farm3d/tests
       - name: Prepare checksum-pinned CC0 scans and Blender
-        if: matrix.version == 'after'
+        if: matrix.version != 'before'
         run: |
           node farm3d/tools/visual-studio/maps.cjs
           sudo apt-get install -y --no-install-recommends blender
@@ -46,7 +46,7 @@ jobs:
         run: |
           runner=farm3d/tests/helpers/ci-isolated-runner.cjs
           echo "cdb1d4ad2da88964c10053ce34bfd3e269cb929fecb7e4d6314a864154c9656a  $runner" | sha256sum -c -
-          if [ "${{ matrix.version }}" = after ]; then
+          if [ "${{ matrix.version }}" != before ]; then
             node "$runner" --receipt "$RUNNER_TEMP/forge.json" --timeout-ms 180000 -- blender -b --factory-startup --python-exit-code 1 -P farm3d/tools/visual-studio/joinery.py
           fi
           node "$runner" --receipt "$RUNNER_TEMP/visual.json" --timeout-ms 1200000 -- node farm3d/tools/visual-studio/capture.cjs ${{ matrix.version }}
@@ -68,7 +68,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        edition: [portable, worker, update]
+        edition: [portable, worker, update, fair, compact]
     runs-on: ubuntu-22.04
     timeout-minutes: 24
     steps:
@@ -86,7 +86,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - run: npm ci --ignore-scripts && npx playwright install --with-deps chromium
+      - run: npm ci --ignore-scripts --no-audit --no-fund && ./node_modules/.bin/playwright install --with-deps chromium
         working-directory: farm3d/tests
       - name: Prepare checksum-pinned CC0 scans and Blender
         run: |
