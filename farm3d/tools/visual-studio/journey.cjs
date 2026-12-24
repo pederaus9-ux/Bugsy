@@ -92,6 +92,62 @@ async function mobile(browser,url,label,replaceWorker){
   assert(moved>.001);
   assert.notDeepEqual(await sampleHand(),pose);
   await capture('stride');
+  if(portable){
+    checkpoint('portable-hands');
+    // At neutral pitch the original game rests the arms beside the player.
+    // Look down in the real game loop. Do not substitute a test hand or
+    // disable the player motion, camera attachment or action adapters.
+    await page.evaluate(async()=>{
+      __dbg.walk.pitch=-1.26;
+      for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);
+    });
+    await capture('lookdown');
+    const feed=await page.evaluate(async()=>{
+      const d=__dbg,c=d.camera,rig=c.getObjectByName('Authored first-person hands');
+      const control=rig.userData.authoredHands,update=control.update;
+      let phase=-1,observed=0,pose=null,slotCount=0;
+      control.update=function(input){
+        const value=update.call(this,input);
+        if(input.visible&&input.kind==='feed'){phase=input.phase;observed++;}
+        return value;
+      };
+      const frame=()=>new Promise(requestAnimationFrame);
+      const project=()=>{
+        c.updateMatrixWorld(true);
+        let count=0;
+        const v=c.position.clone();
+        rig.traverseVisible(o=>{
+          if(!o.isSkinnedMesh)return;
+          const total=o.geometry.attributes.position.count;
+          for(let i=0;i<total;i+=8){
+            o.getVertexPosition(i,v);
+            v.applyMatrix4(o.matrixWorld).project(c);
+            if(Math.max(Math.abs(v.x),Math.abs(v.y),Math.abs(v.z))<1)count++;
+          }
+        });
+        return count;
+      };
+      const rest=project();
+      try{
+        document.getElementById('throwBtn').click();
+        for(let i=0;i<12;i++){
+          await frame();
+          if(phase>.22&&phase<.99){
+            slotCount=project();
+            if(slotCount){
+              d.renderScene();
+              pose=d.renderer.domElement.toDataURL('image/jpeg',.9).split(',')[1];
+              break;
+            }
+          }
+        }
+      }finally{control.update=update;d.walk.pitch=-.1}
+      return {rest,observed,slotCount,pose};
+    });
+    checkpoint('portable-reach',{restVertices:feed.rest,reachVertices:feed.slotCount,feedSamples:feed.observed});
+    assert(feed.rest>0&&feed.observed>0&&feed.slotCount>0&&feed.pose);
+    fs.writeFileSync(path.join(out,'portable-reach.jpg'),Buffer.from(feed.pose,'base64'));
+  }
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>!__dbg.walk);
   checkpoint(label+'-save');
@@ -154,12 +210,15 @@ async function mobile(browser,url,label,replaceWorker){
     await tap('[data-act="quality"][data-k="auto"]');
     await page.waitForFunction(()=>__dbg.G.PREFS.quality==='auto');
     result.changedPreset=true;
-    const source=['hud','tools','first','stride','offline','graphics'].map(n=>fs.readFileSync(path.join(out,label+'-'+n+'.png')).toString('base64'));
+    const source=['hud.png','first.png','lookdown.png','reach.jpg','offline.png','graphics.png'].map(n=>{
+      const b=fs.readFileSync(path.join(out,label+'-'+n));
+      return 'data:image/'+(n.endsWith('jpg')?'jpeg':'png')+';base64,'+b.toString('base64');
+    });
     const review=await page.evaluate(async images=>{
       const canvas=document.createElement('canvas');canvas.width=888;canvas.height=648;
       const ctx=canvas.getContext('2d');
       for(const [i,data] of images.entries()){
-        const img=new Image();img.src='data:image/png;base64,'+data;await img.decode();
+        const img=new Image();img.src=data;await img.decode();
         ctx.drawImage(img,i%2*444,Math.floor(i/2)*216,444,216);
       }
       for(const quality of [.76,.67,.57,.45]){
