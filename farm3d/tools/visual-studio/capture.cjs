@@ -113,6 +113,10 @@ async function run(variant){
       return {backend:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL).includes('SwiftShader')?'SwiftShader':'other',calls,triangles,samples};
     });
     record(variant+'-profiled',{[variant]:result});
+    if(variant==='after'){
+      await page.evaluate(()=>window.__proof.setQuality('maximum'));
+      await capture('maximum');
+    }
     await capture('barn',{pos:[3.2,4.8,19.5],at:[0,4.2,3.7]});
     for(const k of ['field','farmer','cow','horse','sheep','chicken','dog','cat'])await capture(k,{actor:true});
     for(const [season,preset] of [['spring','morning'],['fall','golden'],['summer','rain'],['winter','snow'],['summer','night'],['summer','noon']]){

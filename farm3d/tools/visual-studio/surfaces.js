@@ -16,7 +16,7 @@ export function finish(mat,hands=0) {
     sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       stLocal=position; stType=${hands?hands+'.0':'surface'};
       ${hands?'':'transformed.x+=position.x*.012*inhale*sin(stTime*2.42+modelMatrix[3].x);'}`);
-    sh.fragmentShader=common+`
+    sh.fragmentShader=(hands?'varying vec3 stLocal; varying float stType;\n':common)+`
       float sHash(vec2 q){
         vec3 p=fract(q.xyx*.1031);
         p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);

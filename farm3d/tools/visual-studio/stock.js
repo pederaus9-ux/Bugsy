@@ -45,11 +45,12 @@ function small(r,k,m){
       line(ear,dark,[[0,0,0],[side*.083,.023,.008],[side*.155,.001,.024]],.038,1,12);
       lens(ear,0xab8279,[side*.075,.023,-.02],[.065,.017,.013],0,12,-.1*side);
     }
-    const x=side*(sheep?.066:.042),z=sheep?-.061:-.079;
+    const x=side*(sheep?.069:.051),z=sheep?-.067:-.082;
     h(dark,[x,.017,z+.005],[.021,.018,.013],1,-side*.1);
     h(cat?0x93a45a:0x855428,[x,.017,z-.004],[.014,.012,.009],4);
     h(0x100d09,[x,.017,z-.009],cat?[.004,.011,.005]:sheep?[.013,.004,.006]:[.009,.01,.006],4);
     h(0xffffff,[x-.003,.021,z-.015],[.003,.003,.0015],4);
+    if(!sheep)h(light,[side*.018,-.028,-snout+.034],[.034,.033,.033]);
     h(light,[side*.021,-.039,-snout+.016],[.025,.022,.024]);
     if(!sheep)for(let i=0;i<4;i++){
       L(0xbfb197,[[side*.029,-.035-i*.004,-snout],[side*.065,-.03-i*.008,-snout-.004],[side*(.105-i*.005),-.031-i*.014,-snout+.011]],cat?.0008:.00045);
@@ -57,13 +58,15 @@ function small(r,k,m){
     L(ink,[[0,-.052,-snout],[side*.025,-.054,-snout+.006],[side*.045,-.038,-snout+.037]],.0016);
     if(sheep)h(ink,[side*.017,-.028,-snout-.005],[.007,.004,.004],4,.4*side);
   }
-  if(!sheep)h(cat?0x9f6158:ink,[0,-.025,-snout-.005],[.022,.014,.012],4);
+  if(!sheep)h(light,[0,-.04,-snout+.035],[.042,.028,.043]);
+  if(!sheep)h(cat?0x9f6158:ink,[0,-.025,-snout-.005],[.024,.016,.014],4);
   for(let i=0;i<4;i++){
     const front=i<2,hip='hip'+i,knee='knee'+i,foot='hoof'+i,c=sheep?dark:coat;
     const u=spec.upper,d=spec.lower,a=sheep?.085:cat?.034:.052;
     loft(hip,coat,'y',[[-u-.009,0,0,a*.4,a*.46],[-u*.85,0,0,a*.65,a*.71],[-u*.42,0,front?.008:-.012,a*.89,a*1.04],[.014,0,0,a*1.06,a*1.31],[u*.65,0,0,a,a*1.26],[u,0,0,a*.38,a*.44]],fur,16);
-    loft(knee,c,'y',[[-d-.004,0,0,a*.31,a*.28],[-d*.78,0,.002,a*.34,a*.4],[-d*.35,0,front?0:a*.42,a*.45,a*.52],[.004,0,0,a*.65,a*.68],[d*.15,0,0,a*.46,a*.48]],1,12);
+    loft(knee,c,'y',[[-d-.012,0,0,a*.36,a*.38],[-d*.78,0,.002,a*.34,a*.4],[-d*.35,0,front?0:a*.42,a*.45,a*.52],[.004,0,0,a*.65,a*.68],[d*.15,0,0,a*.46,a*.48]],1,12);
     const f=sheep?.04:spec.hoof;
+    lens(foot,c,[0,f*.21,0],[a*.47,f*.69,a*.49],1,10);
     for(let toe=0;toe<(sheep?2:3);toe++){
       lens(foot,sheep?0x231d1b:light,[(toe-(sheep?.5:1))*a*.36,-f*.32,-a*.24],[a*.23,f*.68,a*.74],sheep?0:1,10);
     }

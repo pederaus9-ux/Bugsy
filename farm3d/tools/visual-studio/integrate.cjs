@@ -29,6 +29,45 @@ module.exports=({html,game,sw,once,out,ns})=>{
   before('function makeBarn() {','import {builders} from "./estate.js"; const estate=builders({box,beam,mergeStatic,M,std});');
   after('const barn = mergeStatic(makeBarn(), (o) => o.userData.door);','estate.barn(barn);');
   patch('return mergeStatic(g);\n}\n// an invisible box','mergeStatic(g); estate.workshop(g); return g;\n}\n// an invisible box');
+  files.push('valley.js','light.js','harvest.js');
+  fs.cpSync('visual-maps',path.join(out,'visual-maps'),{recursive:true});
+  const maps=fs.readdirSync('visual-maps').filter(f=>f.endsWith('.jpg'));
+  sw=once(sw,'const SHELL = [','const SHELL = ['+maps.map(f=>JSON.stringify('visual-maps/'+f)+',').join(''));
+  for(const n of ['chicken-yard.js','cow-yard.js','remaining-care-yard.js']){
+    edit(n,s=>{
+      const row=s.split('\n').find(l=>l.trim().startsWith('const materials='));
+      return 'import {yardSurfaces} from "./valley.js";\n'+once(s,row,row+'\n  yardSurfaces(materials);');
+    });
+  }
+  after('import * as THREE from "./lib/three.module.min.js";',
+    'import {sunlight,countryRoad} from "./valley.js"; import {daylight} from "./light.js"; import {cultivar} from "./harvest.js";');
+  before('}\nfunction weatherize(mat)','  sunlight(sh);');
+  before('pm.rotation.x = -Math.PI / 2;', 'countryRoad(pm.material);');
+  patch('const studio={update(dt,t){motion.value=G.reducedMotion()?0:t;}};',
+    'const studio=daylight({G,M,ground,grass:GRASS.grass,windU,leafMat,scene,renderer,camera,composer,grade,bloom,sun,hemi,rain,snow,setShadow,lamp,tiltH,tiltV,preset:()=>P,walking:()=>!!walk});');
+  patch('const mesh = new THREE.InstancedMesh(cropGeo[L.shape], P.mat, L.n);',
+    'const rich=G.PREFS.quality!=="battery" && G.PREFS.quality!=="balanced" && (!PHONE || G.PREFS.quality==="maximum" || G.PREFS.quality==="high"); P.mat.vertexColors=rich;P.mat.needsUpdate=true;\n  const mesh = new THREE.InstancedMesh(rich?cultivar(crop):cropGeo[L.shape], P.mat, L.n);');
+  patch('if (r === true) { sliceFx(i, crop);', 'if (r === true) { studio.emit(plots[i].g.position,true);sliceFx(i, crop);');
+  after('if (p && !p.crop && G.plant(i, armed, farmDrag && farmDrag.n > 0)) {','studio.emit(plots[i].g.position,false);');
+  patch('4 * QUALITY.pr;','1.45 * QUALITY.pr;');
+  patch('setShadow(2048); bloom.enabled = true; tiltH.enabled = tiltV.enabled = false;',
+    'setShadow(2048); bloom.enabled = true; tiltH.enabled = tiltV.enabled = false;studio.configure(G.PREFS.quality);');
+  patch('if (walk) return; // Walk mode runs at full quality; the chosen setting comes back when you stop walking',
+    'if (walk) {ultra(true);return;}');
+  patch('if (QUALITY.auto) watchFrames();','studio.configure(q); if (QUALITY.auto) watchFrames();');
+  patch('  applySize();\n  studio.configure(q);','  if(q==="maximum") QUALITY.pr=devicePixelRatio||1;\n  applySize();\n  studio.configure(q);');
+  patch('farmer.rotation.y += d * .2;', 'farmer.rotation.y += d * (1-Math.exp(-13.4*(w.gdt||1/60)));');
+  patch('const k = qs.has("shot") ? 1 : 1 - Math.exp(-dt * 9);','const k = qs.has("shot") || G.reducedMotion() ? 1 : 1 - Math.exp(-dt * 11);');
+  patch('const lowGrass = PHONE;', 'const lowGrass = PHONE && G.PREFS.quality !== "maximum";');
+  patch('const n = lowGrass ? 13000 : 22000','const n = lowGrass ? 13000 : 22000');
+  patch('grassMesh.setColorAt(k, t.c);','grassMesh.setColorAt(k, t.c.multiplyScalar(.80));');
+  patch('multiplyScalar(on ? 2.6 : 1)','multiplyScalar(on ? 1.38 : 1)');
+  patch('M.red.normalMap = tex(n);','if(!M.red.normalMap?.image?.src?.includes("visual-maps"))M.red.normalMap = tex(n);');
+  patch('M.roof.normalMap = tex(n);','if(!M.roof.normalMap?.image?.src?.includes("visual-maps"))M.roof.normalMap = tex(n);');
+  patch('float n = fbm(uv * 1.4);','float n = fbm(uv * 1.4) + .041 * fbm(uv * 8.);');
+  patch('c = mix(c, cc, cov * .96);','cc+=sunCol*pow(s,12.)*pow(1.-abs(cov-.5),4.)*.47; c=mix(c,cc,cov*.94);');
+  game=once(game,'["high", "💎 Best"]','["high", "High"], ["maximum", "Maximum"]');
+  game=once(game,'Battery saver is gentlest on the battery.','Maximum adds contact shading and full-resolution shadows. Battery saver reduces grass and effects.');
   for(const f of files)fs.copyFileSync(path.join(__dirname,f),path.join(out,f));
   sw=once(sw,'const SHELL = [','const SHELL = ['+files.map(f=>JSON.stringify(f)+',').join(''));
   return {html,game,sw};
