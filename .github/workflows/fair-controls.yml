@@ -1,0 +1,36 @@
+name: Isolated Summer Fair touch and input checks
+on:
+  push:
+    branches: [codex/summer-fair-inspection]
+    paths: ['.github/workflows/fair-controls.yml','farm3d/summer/journal.css','farm3d/tests/seed-selection.test.mjs']
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 19
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - working-directory: farm3d/tests
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Test the production plant handlers and their visual events
+        working-directory: farm3d/tests
+        run: |
+          echo 'cdb1d4ad2da88964c10053ce34bfd3e269cb929fecb7e4d6314a864154c9656a  helpers/ci-isolated-runner.cjs' | sha256sum -c -
+          node helpers/ci-isolated-runner.cjs --receipt "$RUNNER_TEMP/seeds.json" --timeout-ms 150000 -- node --test seed-selection.test.mjs seed-target-readiness.test.mjs
+      - name: Prepare Chromium
+        if: always()
+        working-directory: farm3d/tests
+        run: npx playwright install --with-deps chromium
+      - name: Check unchanged production accessibility requirements
+        if: always()
+        working-directory: farm3d/tests
+        run: |
+          echo 'cdb1d4ad2da88964c10053ce34bfd3e269cb929fecb7e4d6314a864154c9656a  helpers/ci-isolated-runner.cjs' | sha256sum -c -
+          node helpers/ci-isolated-runner.cjs --receipt "$RUNNER_TEMP/touch.json" --timeout-ms 790000 -- node accessibility.browser.cjs

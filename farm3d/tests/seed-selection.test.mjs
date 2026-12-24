@@ -21,13 +21,16 @@ function element(){
 function fixture(){
   const elements=new Map(),get=id=>{if(!elements.has(id))elements.set(id,element());return elements.get(id);};
   const S={level:1,coins:10,barn:{wheat:2},gold:{},plots:Array.from({length:4},()=>({crop:null,soil:100})),lastCrop:null};
-  const events={commits:0,toasts:[],keys:new Map(),previewRestores:0};
+  const events={dust:[],journal:[],commits:0,toasts:[],keys:new Map(),previewRestores:0};
   const env={S,events,console,innerWidth:844,innerHeight:390,performance:{now:()=>1000},document:{getElementById:get},
     soilNow:p=>p.soil,now:()=>1000,isRaining:()=>false,sprinkled:()=>false,heatwave:()=>false,
     growTime:()=>20000,toast:m=>events.toasts.push(m),sfx:()=>{},
     GS:()=>S,seedTray:get('seedTray'),infoTray:get('infoTray'),seedTool:get('seedTool'),
     seedChoice:get('seedChoice'),seedIcon:get('seedIcon'),seedName:get('seedName'),
-    actBtn:get('actBtn'),xhair:get('xhair'),plots:S.plots.map(()=>({g:{}})),
+    actBtn:get('actBtn'),xhair:get('xhair'),plots:S.plots.map((_,i)=>({g:{position:{x:i,z:0}}})),
+    // New presentation boundaries only. Keep the actual plant rule and handlers.
+    studio:{emit:(position,harvest)=>events.dust.push({position,harvest})},
+    window:{dispatchEvent:event=>{events.journal.push(event.type);return true;}},Event,
     farmDrag:null,walk:{},thirdPerson:false,aim:null,aimT:0,inBarn:false,visiting:null,
     photoMode:false,wardrobeOn:false,editMode:null,rotatePaused:false,
     chickenPreview:null,syncChickenYard:()=>events.previewRestores++,
@@ -77,6 +80,8 @@ test('walking Plant repeats the selected crop without reopening its picker',()=>
   assert.equal(f.S.plots[1].crop,'wheat');assert.equal(f.S.barn.wheat,undefined);
   assert.equal(f.S.coins,10);assert.equal(f.events.commits,2);assert.equal(f.get('seedTray').hidden,true);
   f.api.interact();assert.equal(f.events.commits,2,'a filled plot cannot charge or commit twice');
+  assert.deepEqual(f.events.journal,['fair-plant','fair-plant'],'each successful planting counts once');
+  assert.deepEqual(f.events.dust.map(e=>[e.position.x,e.harvest]),[[0,false],[1,false]]);
   f.api.setAim(2);f.api.interact();assert.equal(f.S.coins,9,'existing coin price applies after inventory runs out');
 });
 
@@ -93,6 +98,7 @@ test('failed purchase keeps the equipped seed and does not change or charge a pl
   f.api.setAim(1);f.api.interact();
   assert.equal(f.S.coins,0);assert(f.S.plots.every(p=>p.crop===null));assert.equal(f.events.commits,0);
   assert.match(f.events.toasts.at(-1),/Not enough coins/);
+  assert.deepEqual(f.events.journal,[]);assert.deepEqual(f.events.dust,[]);
 });
 
 test('opening information and changing view context do not unequip a seed',()=>{
