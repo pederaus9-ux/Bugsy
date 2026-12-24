@@ -1,0 +1,83 @@
+name: Sunny Acres one-click review
+on:
+  push:
+    branches: [sunny-preview-121]
+    paths:
+      - '.github/workflows/sunny-quick-preview.yml'
+      - 'farm3d/preview/viewer.template'
+permissions: {}
+jobs:
+  prepare:
+    if: github.repository == 'pederaus9-ux/Bugsy' && github.ref == 'refs/heads/sunny-preview-121'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: farm3d/preview
+          fetch-depth: 1
+      - name: Fetch only the original signed-off portable archive and verify its digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/pederaus9-ux/Bugsy/actions/artifacts/17785287703/zip > verified.zip
+          echo '0aea9726d7446a9c6b93dc815dae1444fa57eb05b298469126c725c30db872ca  verified.zip' | sha256sum -c -
+      - name: Prepare the static preview without running game code
+        run: |
+          python3 - <<'PY'
+          import zipfile, hashlib, base64, re
+          from pathlib import Path
+          folder=Path("farm3d/preview")
+          with zipfile.ZipFile("verified.zip") as pack:
+              text=pack.read("Sunny-Acres-after.html").decode("utf-8")
+              for f in ("THREE-LICENSE.txt","Poly-Haven.json"):
+                  (folder/f).write_bytes(pack.read(f))
+          assert not any(v in text for v in ["firebaseapp.com","discord.com/api/webhooks","fir-config-18b64","__proof="])
+          assert "sunny-studio-after-farm" in text
+          # Only this derivative of the tested offline file can run in the isolated preview frame.
+          # It cannot install a service worker, read a visitor's browser storage or contact the live game.
+          guard=r'location\.protocol\s*!==\s*"file:"'
+          text,n=re.subn(guard,'!(location.href==="about:srcdoc" && window.parent!==window)',text)
+          print("Guarded locations",n)
+          assert n>=2 and n<=4
+          text,n=re.subn(r'navigator\.serviceWorker\.register\(\s*"\./sw\.js"\s*\)',"void 0",text)
+          print("Removed worker registrations",n)
+          assert n==1 and "navigator.serviceWorker.register(" not in text
+          init="""<script>
+          (()=>{
+            if(location.href!=='about:srcdoc'||parent===window)return;
+            function volatileStorage(){
+              const data=new Map();
+              return {get length(){return data.size},getItem(k){return data.get(String(k))??null},
+               setItem(k,v){data.set(String(k),String(v))},removeItem(k){data.delete(String(k))},
+               clear(){data.clear()},key(i){return Array.from(data.keys())[i]??null}};
+            }
+            for(const name of ['sessionStorage','localStorage'])Object.defineProperty(window,name,{value:volatileStorage(),configurable:false});
+            const notifying=setInterval(()=>{if(window.__ready){parent.postMessage('sunny-preview-ready','*');clearInterval(notifying)}},160);
+          })();
+          </script>"""
+          text=text.replace("<head>","<head>"+init,1)
+          text=text.replace("default-src 'self';","default-src 'none';",1).replace("worker-src 'self' blob:","worker-src blob:",1)
+          assert "connect-src blob:" in text and "sunny-preview-ready" in text
+          raw=text.encode('utf-8')
+          (folder/"farm.txt").write_bytes(raw)
+          sri=base64.b64encode(hashlib.sha256(raw).digest()).decode("ascii")
+          shell=(folder/"viewer.template").read_text()
+          assert shell.count("__SRI__")==1
+          (folder/"index.html").write_text(shell.replace("__SRI__",sri))
+          (folder/"robots.txt").write_text("User-agent: *\nDisallow: /\n")
+          print('HTML bytes',len(raw),'Integrity',sri)
+          PY
+      - name: Store only the preview on its dedicated branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- farm3d/preview/{farm.txt,index.html,robots.txt,THREE-LICENSE.txt,Poly-Haven.json}
+          git diff --staged --stat
+          if ! git diff --staged --quiet; then
+            git commit -m 'Create the disposable Sunny Acres browser preview'
+            git push origin HEAD:refs/heads/sunny-preview-121
+          fi

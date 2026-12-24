@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Sunny Acres 3D · Play the preview</title>
+<style>
+*{box-sizing:border-box}html,body,main,iframe{width:100%;height:100%;margin:0;border:0;overflow:hidden}
+body{background:#152f2b;color:#fff9e9;font:600 16px/1.42 system-ui,sans-serif}
+iframe{position:fixed;inset:0;display:block;background:#152f2b}
+main{position:fixed;inset:0;display:grid;place-items:center;text-align:center;isolation:isolate;padding:20px;background:#152f2b}
+main:before,main:after{content:"";position:absolute;inset:0;z-index:-1}
+main:before{background:url("https://raw.githubusercontent.com/pederaus9-ux/Bugsy/27af7b7ed914f2210f467ec64cd88755f730fa8c/farm3d/tools/visual-studio/review/_plates/after-5.jpg") right bottom/200% 300% no-repeat;filter:blur(2px);transform:scale(1.02)}
+main:after{background:linear-gradient(#162b294a,#132b29a6 44%,#12251de6)}
+section{display:grid;justify-items:center;gap:12px;max-width:92vw}h1{font:700 clamp(42px,8vw,78px)/1.06 Georgia,serif;letter-spacing:-.05em;margin:0;text-shadow:0 3px 18px #0005}
+small{font-size:12px;letter-spacing:.18em;color:#ffeab1;text-transform:uppercase}
+progress{width:min(280px,78vw);height:7px;border:none;overflow:hidden;border-radius:10px;background:#fff5;accent-color:#ffdb8a;margin-top:9px}
+progress::-webkit-progress-bar{background:#fff4}progress::-webkit-progress-value{background:#ffdb8a}
+p{font-size:15px;margin:0}a{color:inherit;padding:10px}main[hidden],a[hidden]{display:none}
+</style>
+</head>
+<body>
+<iframe id="play" title="Sunny Acres 3D disposable farm" allow="fullscreen; gamepad" allowfullscreen sandbox="allow-scripts allow-pointer-lock"></iframe>
+<main id="splash"><section><small>3D · Preview farm</small><h1>Sunny Acres</h1>
+<progress aria-label="Loading" id="progress" max="100"></progress>
+<p id="message" role="status">Opening your test farm…</p><a id="retry" hidden href="https://htmlpreview.github.io/?https://github.com/pederaus9-ux/Bugsy/blob/sunny-preview-121/farm3d/preview/index.html">Try again</a></section></main>
+<script>
+(async()=>{
+  const frame=document.getElementById('play'), splash=document.getElementById('splash'), message=document.getElementById('message'),bar=document.getElementById('progress');
+  const url='https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-preview-121/farm3d/preview/farm.txt';
+  const fail=()=>{message.textContent='The preview could not load. Check your connection and try again.';document.getElementById('retry').hidden=false;bar.hidden=true;};
+  try{
+    const resp=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',integrity:'sha256-__SRI__'});
+    if(!resp.ok)throw Error('Missing farm');
+    const html=await resp.text();
+    bar.value=100;
+    message.textContent='Starting the farm…';
+    window.addEventListener('message',e=>{if(e.source===frame.contentWindow&&e.data==='sunny-preview-ready'){splash.hidden=true;frame.focus()}});
+    frame.addEventListener('load',()=>{setTimeout(()=>{splash.hidden=true},1000)},{once:true});
+    frame.srcdoc=html;
+  }catch{fail()}
+})();
+</script>
+</body></html>
