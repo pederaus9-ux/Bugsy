@@ -7,6 +7,7 @@ function step(stage){
  const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
  try{
   const page=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:780,height:360},screen:{width:780,height:360}});
+  page.setDefaultTimeout(120000);
   page.on('pageerror',e=>{report.errors++;report.name=e.name;report.kind=['SecurityError','SyntaxError','ReferenceError','TypeError','RangeError'].includes(e.name)?e.name:'Error';report.where=Array.from((e.stack||'').matchAll(/:(\d+):\d+/g),x=>Number(x[1])).slice(0,4);report.fault=['URL','storage','localStorage','worker','permission','Security','sandbox','undefined','origin','denied','WebGL','Window','null','module'].filter(x=>e.message.includes(x))});
   page.on('console',m=>{const str=m.text();if(/security policy|blocked script|blocked by cors/i.test(str))report.policy++;if(/policy|blocked|CORS|refused|error|not allowed/i.test(str))report.console=['URL','storage','localStorage','worker','Security','sandbox','undefined','origin','denied','WebGL','Window','Content Security Policy','not allowed','CORS','Refused','integrity','font','script','Blob'].filter(x=>str.includes(x))});
   const url='https://htmlpreview.github.io/?https://github.com/pederaus9-ux/Bugsy/blob/sunny-almanac-play/farm3d/preview/index.html',raw='https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-almanac-play/farm3d/preview/';
@@ -32,7 +33,7 @@ function step(stage){
   await page.waitForFunction(()=>document.getElementById('splash').hidden);
   report.disposable=await child.evaluate(()=>window.origin==='null'&&!window.saAuth?.fb&&localStorage.getItem('sunny-studio-after-farm')?.length>50);
   step('overhead');
-  await page.screenshot({path:'tap-view.jpg',quality:78});
+  await page.screenshot({path:'tap-view.jpg',quality:78,timeout:110000});
   if(!report.disposable||report.errors||report.external)throw Error('Check isolation');
   await child.waitForFunction(()=>!document.body.classList.contains('introing'),null,{timeout:40000});
   step('orientation');
