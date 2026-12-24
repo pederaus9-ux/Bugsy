@@ -44,9 +44,9 @@ module.exports=({html,game,sw,once,out,ns})=>{
   before('}\nfunction weatherize(mat)','  sunlight(sh);');
   before('pm.rotation.x = -Math.PI / 2;', 'countryRoad(pm.material);');
   patch('const studio={update(dt,t){motion.value=G.reducedMotion()?0:t;}};',
-    'const studio=daylight({G,M,ground,grass:GRASS.grass,windU,leafMat,scene,renderer,camera,composer,grade,bloom,sun,hemi,rain,snow,setShadow,lamp,tiltH,tiltV,preset:()=>P,walking:()=>!!walk});');
+    'const studio=daylight({G,M,plots,phone:PHONE,target:cam.target,ground,grass:GRASS.grass,windU,leafMat,scene,renderer,camera,composer,grade,bloom,sun,hemi,rain,snow,setShadow,lamp,tiltH,tiltV,preset:()=>P,walking:()=>!!walk});');
   patch('const mesh = new THREE.InstancedMesh(cropGeo[L.shape], P.mat, L.n);',
-    'const rich=G.PREFS.quality!=="battery" && G.PREFS.quality!=="balanced" && (!PHONE || G.PREFS.quality==="maximum" || G.PREFS.quality==="high"); P.mat.vertexColors=rich;P.mat.needsUpdate=true;\n  const mesh = new THREE.InstancedMesh(rich?cultivar(crop):cropGeo[L.shape], P.mat, L.n);');
+    'const light=cropGeo[L.shape],full=cultivar(crop); const mesh=new THREE.InstancedMesh(light,P.mat,L.n); mesh.userData.silhouettes=[light,full]; const hit=mesh.raycast;mesh.raycast=function(ray,hits){const draw=this.geometry,sphere=this.boundingSphere;try{this.geometry=light;this.boundingSphere=null;hit.call(this,ray,hits)}finally{this.geometry=draw;this.boundingSphere=sphere}};');
   patch('if (r === true) { sliceFx(i, crop);', 'if (r === true) { studio.emit(plots[i].g.position,true);sliceFx(i, crop);');
   after('if (p && !p.crop && G.plant(i, armed, farmDrag && farmDrag.n > 0)) {','studio.emit(plots[i].g.position,false);');
   patch('4 * QUALITY.pr;','1.45 * QUALITY.pr;');
@@ -59,7 +59,9 @@ module.exports=({html,game,sw,once,out,ns})=>{
   patch('farmer.rotation.y += d * .2;', 'farmer.rotation.y += d * (1-Math.exp(-13.4*(w.gdt||1/60)));');
   patch('const k = qs.has("shot") ? 1 : 1 - Math.exp(-dt * 9);','const k = qs.has("shot") || G.reducedMotion() ? 1 : 1 - Math.exp(-dt * 11);');
   patch('const lowGrass = PHONE;', 'const lowGrass = PHONE && G.PREFS.quality !== "maximum";');
-  patch('const n = lowGrass ? 13000 : 22000','const n = lowGrass ? 13000 : 22000');
+
+  patch('const auto = (G.PREFS.quality || "auto") === "auto"; QUALITY.fps30 = false;', 'const auto = (G.PREFS.quality || "auto") === "auto"; QUALITY.fps30 = G.PREFS.quality==="battery";');
+  patch('QUALITY.pr = window.devicePixelRatio || 1;', 'QUALITY.pr = G.PREFS.quality==="battery"?Math.min(1,DPR):G.PREFS.quality==="balanced"?Math.min(1.5,DPR):window.devicePixelRatio || 1;');
   patch('grassMesh.setColorAt(k, t.c);','grassMesh.setColorAt(k, t.c.multiplyScalar(.80));');
   patch('multiplyScalar(on ? 2.6 : 1)','multiplyScalar(on ? 1.38 : 1)');
   patch('M.red.normalMap = tex(n);','if(!M.red.normalMap?.image?.src?.includes("visual-maps"))M.red.normalMap = tex(n);');
@@ -68,6 +70,7 @@ module.exports=({html,game,sw,once,out,ns})=>{
   patch('c = mix(c, cc, cov * .96);','cc+=sunCol*pow(s,12.)*pow(1.-abs(cov-.5),4.)*.47; c=mix(c,cc,cov*.94);');
   game=once(game,'["high", "💎 Best"]','["high", "High"], ["maximum", "Maximum"]');
   game=once(game,'Battery saver is gentlest on the battery.','Maximum adds contact shading and full-resolution shadows. Battery saver reduces grass and effects.');
+  patch('scene.add(f); mergeStatic(f); fences.push(f);','scene.add(f); mergeStatic(f); estate.rails(f,len); fences.push(f);');
   files.push('studio.css');
   after('<link rel="stylesheet" href="compact-ui.css?v=1">','<link rel="stylesheet" href="studio.css">');
   function badge(icon,art){

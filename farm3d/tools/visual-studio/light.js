@@ -72,7 +72,8 @@ function weatherParticles(m,flake){
   m.material.onBeforeCompile=sh=>{
     sh.uniforms.seasonClock=motion;
     sh.vertexShader='uniform float seasonClock;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-      transformed.y=mod(position.y-seasonClock*${flake?'1.28':'21.'},30.);
+      float headY=position.y+${flake?'0.':'float(gl_VertexID%2)*.7'};
+      transformed.y=mod(headY-seasonClock*${flake?'1.28':'21.'},30.)+(position.y-headY);
       transformed.x+=${flake?'sin(position.y+seasonClock*1.2)*.63+sin(position.z+seasonClock*.4)*1.07':'(position.y-transformed.y)*.105'};
       transformed.z+=${flake?'.56*cos(position.x+seasonClock*.73)':'0.'};
     `);
@@ -94,6 +95,27 @@ export function daylight(o){
   rim.position.set(12,10,-23);scene.add(rim);
   const tiles=scene.children.filter(c=>c.name==='grass tile');
   const skin=grade.uniforms;
+  const far=new T.Vector3();
+  const idlePlots=new WeakMap();
+  // Only switch geometry. Growth, fruit, draw transforms and harvest targets
+  // continue to use the original plot records, including while moving a farm.
+  function cropDistance(){
+    for(const plot of o.plots){
+      const mesh=plot.mesh;
+      if(!mesh)continue;
+      const [light,full]=mesh.userData.silhouettes;
+      const was=idlePlots.get(mesh);
+      const range=lastMode==='battery'?0:lastMode==='balanced'?7:lastMode==='auto'?(o.phone?9:16):23;
+      const high=lastMode==='maximum'||(range>0&&camera.position.distanceToSquared(far.copy(plot.g.position))<(range+(was?2:0))**2);
+      if(high!==was){
+        mesh.geometry=high?full:light;
+        mesh.material.vertexColors=high;
+        mesh.material.needsUpdate=true;
+        mesh.boundingSphere=mesh.boundingBox=null;
+        idlePlots.set(mesh,high);
+      }
+    }
+  }
   function configure(q){
     lastMode=q;
     const max=q==='maximum',eco=q==='battery',balanced=q==='balanced';
@@ -104,7 +126,7 @@ export function daylight(o){
       setShadow(shadow);
       sun.shadow.normalBias=.014;
     }else sun.shadow.normalBias=.028;
-    if(max||eco)tiltH.enabled=tiltV.enabled=false;
+    if(max||eco||q==='auto'||balanced)tiltH.enabled=tiltV.enabled=false;
     if(eco){bloom.enabled=false;setShadow(1024)}
     for(const tile of tiles)tile.count=Math.floor(tile.instanceMatrix.count*(eco?.28:balanced?.6:1));
   }
@@ -120,7 +142,8 @@ export function daylight(o){
         hemi.intensity=p.hemiI*(night?1.21:1.1);
         rim.color.set(night?0x6693fa:evening?0xffae61:0xffebc3);
         rim.intensity=night?.23:cloud?.12:evening?.87:.42;
-        lamp.intensity=night?19:evening?4:0;
+        lamp.intensity=night?3.8:evening?.42:0;
+        lamp.position.set(0,3.93,6.14);
         o.M.glass.emissiveIntensity=night?1.22:evening?.37:.03;
         renderer.toneMappingExposure=night?1.32:evening?1.09:p.snow?.89:p.rain?1.05:1.04;
         skin.uVig.value=night?.23:.138;skin.uSat.value=night?.91:cloud?.85:.94;
@@ -128,11 +151,12 @@ export function daylight(o){
         bloom.strength=night?.44:evening?.21:.1;
         bloom.threshold=.96;
       }
-      scene.fog.density=p.night?.008:p.rain?.014:p.snow?.012:o.walking()?.0068:.005;
+      scene.fog.density=p.night?.007:p.rain?.013:p.snow?.011:o.walking()?.0056:.0037;
       for(const fx of [rain,snow])if(fx.visible){
-        fx.position.set(Math.round(camera.position.x/16)*16,0,Math.round(camera.position.z/16)*16);
+        const focus=o.walking()?camera.position:o.target;
+        fx.position.set(Math.round(focus.x/16)*16,0,Math.round(focus.z/16)*16);
       }
-      dust.tick(dt);
+      cropDistance();dust.tick(dt);
     }
   };
 }

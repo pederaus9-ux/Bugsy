@@ -19,7 +19,7 @@ function small(r,k,m){
     const ripple=.006*Math.sin(17*a+t*21)*Math.sin(31*t)+.004*Math.cos(23*a+32*t);
     v[0]+=ripple*Math.cos(a);v[1]+=ripple*Math.sin(a);
   }:null);
-  loft('neck',face,'z',scale([[-.142,0,.027,.025,.04],[-.105,0,.025,.069,.078],[-.047,0,.011,.081,.085],[.026,0,-.018,.102,.094],[.096,0,-.045,.103,.115],[.152,0,-.046,.04,.08]]),sheep?1:fur,22,3);
+  loft('neck',face,'z',scale([[-.138,0,.024,.017,.032],[-.105,0,.024,.052,.058],[-.047,0,.012,.066,.076],[.026,0,-.015,.074,.083],[.096,0,-.042,.09,.097],[.152,0,-.046,.04,.08]]),sheep?1:fur,22,3);
   if(sheep){
     lens('neck',coat,[0,.006,.044],[.194,.178,.156],2,24);
     lens('tail',0xc6b799,[0,-.055,.042],[.067,.123,.062],2);
@@ -45,15 +45,15 @@ function small(r,k,m){
       line(ear,dark,[[0,0,0],[side*.083,.023,.008],[side*.155,.001,.024]],.038,1,12);
       lens(ear,0xab8279,[side*.075,.023,-.02],[.065,.017,.013],0,12,-.1*side);
     }
-    const x=side*(sheep?.069:.051),z=sheep?-.067:-.082;
+    const x=side*(sheep?.074:.051),z=sheep?-.071:-.085;
     h(dark,[x,.017,z+.005],[.021,.018,.013],1,-side*.1);
     h(cat?0x93a45a:0x855428,[x,.017,z-.004],[.014,.012,.009],4);
-    h(0x100d09,[x,.017,z-.009],cat?[.004,.011,.005]:sheep?[.013,.004,.006]:[.009,.01,.006],4);
-    h(0xffffff,[x-.003,.021,z-.015],[.003,.003,.0015],4);
+    h(0x0b0a08,[x,.017,z-.009],cat?[.004,.011,.005]:sheep?[.013,.004,.006]:[.009,.01,.006],4);
+    h(0xffffff,[x+.004*side,.021,z-.015],[.0035,.0035,.0027],4);
     if(!sheep)h(light,[side*.018,-.028,-snout+.034],[.034,.033,.033]);
     h(light,[side*.021,-.039,-snout+.016],[.025,.022,.024]);
     if(!sheep)for(let i=0;i<4;i++){
-      L(0xbfb197,[[side*.029,-.035-i*.004,-snout],[side*.065,-.03-i*.008,-snout-.004],[side*(.105-i*.005),-.031-i*.014,-snout+.011]],cat?.0008:.00045);
+      L(0xbfb197,[[side*.029,-.035-i*.004,-snout],[side*.065,-.03-i*.008,-snout-.004],[side*(.105-i*.005),-.031-i*.014,-snout+.011]],cat?.0008:.00064);
     }
     L(ink,[[0,-.052,-snout],[side*.025,-.054,-snout+.006],[side*.045,-.038,-snout+.037]],.0016);
     if(sheep)h(ink,[side*.017,-.028,-snout-.005],[.007,.004,.004],4,.4*side);
@@ -62,7 +62,7 @@ function small(r,k,m){
   if(!sheep)h(cat?0x9f6158:ink,[0,-.025,-snout-.005],[.024,.016,.014],4);
   for(let i=0;i<4;i++){
     const front=i<2,hip='hip'+i,knee='knee'+i,foot='hoof'+i,c=sheep?dark:coat;
-    const u=spec.upper,d=spec.lower,a=sheep?.085:cat?.034:.052;
+    const u=spec.upper,d=spec.lower,a=sheep?.084:cat?.029:.044;
     loft(hip,coat,'y',[[-u-.009,0,0,a*.4,a*.46],[-u*.85,0,0,a*.65,a*.71],[-u*.42,0,front?.008:-.012,a*.89,a*1.04],[.014,0,0,a*1.06,a*1.31],[u*.65,0,0,a,a*1.26],[u,0,0,a*.38,a*.44]],fur,16);
     loft(knee,c,'y',[[-d-.012,0,0,a*.36,a*.38],[-d*.78,0,.002,a*.34,a*.4],[-d*.35,0,front?0:a*.42,a*.45,a*.52],[.004,0,0,a*.65,a*.68],[d*.15,0,0,a*.46,a*.48]],1,12);
     const f=sheep?.04:spec.hoof;
@@ -74,7 +74,7 @@ function small(r,k,m){
 }
 function hen(m){
   const {loft,lens,line}=m;
-  const down=0xf1e2c8,chest=0xdba163,wing=0xb86938,red=0xb32920;
+  const down=0xe4be8a,chest=0xc98644,wing=0x8b4628,red=0xb32920;
   loft('body',down,'z',[[-.187,0,.033,.01,.02],[-.134,0,.014,.085,.117],[-.042,0,-.018,.134,.142],[.072,0,-.019,.132,.136],[.15,0,-.01,.096,.097],[.212,0,.033,.012,.02]],5,26,4);
   loft('neck',chest,'y',[[-.131,0,.028,.085,.094],[-.078,0,.01,.095,.086],[.008,0,-.032,.055,.058],[.064,0,-.045,.05,.052],[.087,0,-.049,.032,.04]],5);
   lens('head',down,[0,.017,-.009],[.057,.065,.067],5,20);
@@ -82,14 +82,14 @@ function hen(m){
   loft('head',0xd99c34,'z',[[-.13,0,-.004,.0002,.0003],[-.088,0,.01,.017,.014],[-.048,0,.007,.022,.018]],0,10);
   for(const sd of sides){
     lens('head',red,[sd*.016,-.032,-.058],[.011,.027,.013]);
-    lens('head',0xc54e2c,[sd*.045,.027,-.041],[.014,.022,.022]);
+    lens('head',0xbf773d,[sd*.045,.027,-.041],[.012,.016,.016]);
     lens('head',0xe79c2a,[sd*.055,.031,-.045],[.007,.011,.012],4);
     lens('head',ink,[sd*.059,.031,-.047],[.005,.007,.007],4);
     lens('head',0xffffff,[sd*.063,.034,-.048],[.002,.002,.002],4,6);
     const b='wing'+sd;
     for(let layer=0;layer<3;layer++)for(let f=0;f<7;f++){
-      const p=layer*.022+f*.016;
-      loft(b,[wing,0xc98648,0xe4ad71][layer],'z',[[-.09+f*.009,0,-.037,.009,.011],[.008+f*.012,sd*(.006+layer*.006),-.106+p,.019,.03],[.14+f*.008,sd*(-.029+layer*.007),-.101+p,.01,.018],[.177+f*.008,-sd*.059,-.085+p,.001,.003]],5,8,1);
+      const p=layer*.013+f*.013;
+      loft(b,[wing,0xc98648,0xe4ad71][layer],'z',[[-.094+f*.009,-sd*.04,-.087+p,.009,.011],[-.043+f*.012,sd*(.008+layer*.006),-.102+p,.017,.027],[.082+f*.008,sd*(-.011+layer*.007),-.106+p,.011,.023],[.144+f*.008,-sd*.058,-.095+p,.001,.003]],5,8,1);
     }
     const x=sd*.05;
     line('hip'+x,down,[[0,.06,0],[0,0,0],[0,-.09,0]],.041,5,10,.6);
@@ -152,6 +152,16 @@ export function skinStock(r,k) {
     else small(r,k,m);
     stock.set(k,m.bake());
   }
+  const hitShape=r.card.geometry,hit=r.card.raycast;
+  let bounds=null;
+  // Keep selection at the original skinned outline even on the richer meshes.
+  r.card.raycast=function(ray,hits){
+    const drawing=this.geometry,sphere=this.boundingSphere;
+    try{
+      this.geometry=hitShape;this.boundingSphere=bounds;
+      hit.call(this,ray,hits);bounds=this.boundingSphere;
+    }finally{this.geometry=drawing;this.boundingSphere=sphere}
+  };
   r.card.geometry=stock.get(k);
   r.card.boundingSphere=null;
 }

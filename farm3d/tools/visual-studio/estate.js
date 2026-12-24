@@ -49,6 +49,16 @@ export function builders({box,beam,mergeStatic,M,std}){
       g.add(box(.117,.12,11.95,M.roof,2.88*s,6.535,0));
       for(let j=0;j<12;j++)g.add(box(.134,.142,.88,M.roof,.078*s,7.676,j-.5*11));
     }
+    // The porch light has a bent conduit and a turned enamel shade.
+    const arm=new T.CatmullRomCurve3([
+      new T.Vector3(0,4.04,5.52),new T.Vector3(0,4.17,5.88),
+      new T.Vector3(0,4.16,6.06),new T.Vector3(0,4.09,6.14)
+    ]);
+    g.add(new T.Mesh(new T.TubeGeometry(arm,14,.027,8,false),iron));
+    const shade=new T.Mesh(new T.LatheGeometry([[.019,.08],[.069,.06],[.105,0],[.261,-.09],[.282,-.13],[.26,-.14],[.13,-.083],[.019,.04]].map(p=>new T.Vector2(...p)),28),bronze);
+    shade.position.set(0,4.067,6.14);g.add(shade);
+    const bulb=new T.Mesh(new T.SphereGeometry(.082,14,10),M.glass);
+    bulb.position.set(0,3.955,6.14);g.add(bulb);
     fit(root,g);
   }
   function workshop(g){
@@ -70,5 +80,17 @@ export function builders({box,beam,mergeStatic,M,std}){
     d.add(box(.062,.182,.075,bronze,.383,1.15,1.56));
     fit(g,d);
   }
-  return {barn,workshop};
+  function rails(g,len){
+    const detail=new T.Group(),n=Math.max(1,Math.round(len/2)),w=len/n;
+    for(let j=0;j<=n;j++){
+      const x=j*w-len/2;
+      for(const y of [.45,.95]){
+        detail.add(box(.073,.068,.022,iron,x,y,.142));
+        detail.add(box(.027,.028,.015,bronze,x,y,.16));
+      }
+      if(j===0||j===n-1)detail.add(beam([x,.424],[x+w,.98],.088,.051,M.fence,-.012));
+    }
+    fit(g,detail);
+  }
+  return {barn,workshop,rails};
 }
