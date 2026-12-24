@@ -1,0 +1,44 @@
+name: Check the shared Sunny Acres preview
+on:
+  push:
+    branches: [sunny-preview-121]
+    paths: ['.github/workflows/sunny-tap-check.yml','farm3d/preview/tap-preview.cjs']
+permissions:
+  contents: read
+jobs:
+  load:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /farm3d/preview/
+            /farm3d/tools/visual-studio/review/_plates/after-5.jpg
+            /farm3d/tests/package*.json
+            /farm3d/tests/helpers/ci-isolated-runner.cjs
+          sparse-checkout-cone-mode: false
+      - name: Check the public link and the exact hosted files
+        run: |
+          set -eu
+          curl -fsSL --retry 3 'https://htmlpreview.github.io/?https://github.com/pederaus9-ux/Bugsy/blob/sunny-preview-121/farm3d/preview/index.html' -o preview-ui.html
+          curl -fsSL --retry 3 'https://htmlpreview.github.io/htmlpreview.js' -o preview-ui.js
+          curl -fsSL --retry 3 'https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-preview-121/farm3d/preview/index.html' -o viewer.html
+          curl -fsSL --retry 3 'https://raw.githubusercontent.com/pederaus9-ux/Bugsy/sunny-preview-121/farm3d/preview/farm.txt' -o farm-data.txt
+          cmp viewer.html farm3d/preview/index.html
+          cmp farm-data.txt farm3d/preview/farm.txt
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit && npx playwright install --with-deps chromium
+        working-directory: farm3d/tests
+      - name: Test the hosted bytes in an isolated phone browser
+        run: |
+          runner=farm3d/tests/helpers/ci-isolated-runner.cjs
+          echo "cdb1d4ad2da88964c10053ce34bfd3e269cb929fecb7e4d6314a864154c9656a  $runner" | sha256sum -c -
+          node "$runner" --receipt "$RUNNER_TEMP/tap.json" --timeout-ms 380000 -- node farm3d/preview/tap-preview.cjs
+      - name: Check the preview result
+        if: always()
+        run: |
+          node -e "const fs=require('fs');if(fs.existsSync('tap-result.json'))console.log('MEASURE',JSON.stringify(require('./tap-result.json')));for(const k of ['view','walk','failure']){const p='tap-'+k+'.jpg';if(!fs.existsSync(p))continue;const data=fs.readFileSync(p);if(data.length<210000&&data.readUInt16BE(0)===65496)for(const part of data.toString('base64').match(/.{1,4000}/g))console.log('PLATE '+k+' '+part)}"
