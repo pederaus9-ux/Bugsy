@@ -54,10 +54,24 @@ async function run(variant){
         const d=window.__dbg,proof=window.__proof,{renderer,scene,camera}=d;
         if(args?.preset){d.G.THEME.season=args.season;d.setPreset(args.preset)}
         if(args?.pos){camera.position.fromArray(args.pos);camera.lookAt(...args.at)}
+        let restore=()=>{};
         if(args?.actor){
           const a=d.animals.find(o=>o.kind===k),p=a?a.g.position:k==='field'?d.plots[0].g.position:proof.farmer.position;
-          const h=a?a.S.h:k==='field'?2.8:1.9;
-          camera.position.set(p.x+h*.94,p.y+h*.78,p.z+h*1.95);camera.lookAt(p.x,p.y+h*.52,p.z);
+          const h=a?a.S.h:k==='field'?3:1.88;
+          if(a){
+            // Photography mark on the lane, after simulation is paused.
+            // Return every actor before advancing the game or sampling another shot.
+            const old=p.clone(),yaw=a.model.rotation.y;
+            p.set(0,0,11.5);a.model.rotation.y=0;
+            restore=()=>{p.copy(old);a.model.rotation.y=yaw;scene.updateMatrixWorld(true)};
+            const m=k==='sheep'?1.28:k==='horse'?1.12:1;
+            camera.position.set(p.x+h*1.85*m,h*.78*m,p.z-h*1.38*m);
+            camera.lookAt(p.x,h*.52*m,p.z-.08*h);
+          }else if(k==='field'){
+            camera.position.set(p.x+2.6,2.8,p.z+3.8);camera.lookAt(p.x,.56,p.z);
+          }else{
+            camera.position.set(p.x+1.2,1.51,p.z+3.35);camera.lookAt(p.x,.98,p.z);
+          }
         }
         if(k==='third'||k==='hands'){
           if(d.walk)proof.setWalk(false);
@@ -68,7 +82,7 @@ async function run(variant){
         }
         proof.refresh();scene.updateMatrixWorld(true);
         proof.composer.render(0);
-        return renderer.domElement.toDataURL('image/jpeg',.94).split(',')[1];
+        const jpg=renderer.domElement.toDataURL('image/jpeg',.94).split(',')[1];restore();return jpg;
       },{k,args});
       fs.writeFileSync(name(k+'.jpg'),Buffer.from(data,'base64'));
       if(k==='overview')await page.screenshot({path:name('ui.png')});
@@ -93,11 +107,13 @@ async function run(variant){
       return {backend:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL).includes('SwiftShader')?'SwiftShader':'other',calls,triangles,samples};
     });
     record(variant+'-profiled',{[variant]:result});
-    await capture('barn',{pos:[6,3.9,16],at:[0,3.3,1]});
+    await capture('barn',{pos:[3.2,4.8,19.5],at:[0,4.2,3.7]});
     for(const k of ['field','farmer','cow','horse','sheep','chicken','dog','cat'])await capture(k,{actor:true});
-    for(const [season,preset] of [['spring','morning'],['autumn','golden'],['summer','rain'],['winter','snow'],['summer','night'],['summer','noon']]){
-      await capture(preset,{season,preset,pos:[9,5.5,22],at:[0,2,0]});
+    for(const [season,preset] of [['spring','morning'],['fall','golden'],['summer','rain'],['winter','snow'],['summer','night'],['summer','noon']]){
+      await capture(preset,{season,preset,pos:[5,6.9,20],at:[0,3,1]});
     }
+    await capture('pens',{pos:[0,16,-6],at:[1,0,-32]});
+    await capture('workshops',{pos:[7,3.3,26],at:[7,1.65,14]});
     await capture('third');await capture('hands');
     const labels='overview barn field farmer cow horse sheep chicken dog cat third hands morning golden rain snow night noon'.split(' ');
     for(let i=0;i<3;i++){

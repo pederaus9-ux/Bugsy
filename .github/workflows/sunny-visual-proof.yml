@@ -31,6 +31,8 @@ jobs:
           node-version: '22'
       - run: npm ci --ignore-scripts && npx playwright install --with-deps chromium
         working-directory: farm3d/tests
+      - name: Prepare licensed scan data for inspection
+        run: node farm3d/tools/visual-studio/maps.cjs
       - name: Capture synthetic farms with no external network
         run: |
           runner=farm3d/tests/helpers/ci-isolated-runner.cjs
@@ -47,4 +49,5 @@ jobs:
             visual-evidence/*.png
             visual-evidence/*.jpg
             visual-evidence/metrics.json
+            visual-maps/license.json
           retention-days: 30
