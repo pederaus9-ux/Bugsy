@@ -1,0 +1,35 @@
+name: Isolated Summer Fair assertions
+on:
+  push:
+    branches: [codex/summer-fair-inspection]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: farm3d/tests
+      - name: Locate failed groups by public test number only
+        run: |
+          echo 'cdb1d4ad2da88964c10053ce34bfd3e269cb929fecb7e4d6314a864154c9656a  farm3d/tests/helpers/ci-isolated-runner.cjs' | sha256sum -c -
+          cd farm3d/tests
+          node helpers/ci-isolated-runner.cjs --receipt "$RUNNER_TEMP/check.json" --timeout-ms 1200000 -- node summer-inspect.cjs
+      - name: Report bounded public test positions
+        if: always()
+        run: |
+          node - <<'JS'
+          const raw=require('node:fs').readFileSync('farm3d/tests/summer-result.json','utf8');
+          if(raw.length>6000)throw Error('Size');
+          const out=JSON.parse(raw);
+          if(!Array.isArray(out)||out.length>170||out.some(a=>!Array.isArray(a)||a.length>32||!a.every(n=>Number.isInteger(n)&&n>=0&&n<40000)))throw Error('Schema');
+          console.log('TEST INDEX',JSON.stringify(out));
+          JS
