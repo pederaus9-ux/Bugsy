@@ -235,11 +235,14 @@ async function mobile(browser,url,label,replaceWorker){
 }
 async function main(){
   const mode=process.argv[2];
-  assert(['portable','worker','update'].includes(mode));
+  assert(['portable','worker','update','fair'].includes(mode));
   checkpoint('launch');
   const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
   try{
-    if(mode==='portable'){
+    if(mode==='fair'){
+      const folder=pack('after');
+      await require('./festival.cjs')(browser,pathToFileURL(path.join(folder,'Sunny-Acres-after.html')).href,checkpoint,result);
+    }else if(mode==='portable'){
       const folder=pack('after');
       await mobile(browser,pathToFileURL(path.join(folder,'Sunny-Acres-after.html')).href,mode);
     }else{

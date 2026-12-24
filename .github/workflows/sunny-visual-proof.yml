@@ -10,14 +10,14 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: sunny-almanac-${{ github.ref }}
+  group: sunny-almanac-fair-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   mobile:
     strategy:
       fail-fast: false
       matrix:
-        edition: [portable]
+        edition: [fair]
     runs-on: ubuntu-22.04
     timeout-minutes: 24
     steps:
