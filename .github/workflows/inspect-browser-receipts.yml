@@ -1,0 +1,47 @@
+name: Inspect finite browser receipts
+on:
+  push:
+    branches: [codex/summer-fair-inspection]
+    paths: ['.github/workflows/inspect-browser-receipts.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: c87c60420617d0f34c8475f5e5c6b5b2557a992a
+          persist-credentials: false
+          sparse-checkout: farm3d/tests/helpers
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51660075243
+          name: farm3d-animal-visuals-1-execution-receipts-only
+          path: evidence0
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51657945116
+          name: farm3d-characters-polish-1-execution-receipts-only
+          path: evidence1
+      - name: Print only previously allowlisted stage, operation and reason
+        run: |
+          node - <<'JS'
+          const fs=require('node:fs');
+          const {validBoundary,validLifecycle}=require('./farm3d/tests/helpers/a53-ci-telemetry.cjs');
+          for(let i=0;i<2;i++) {
+            const dir='evidence'+i;
+            const paths=fs.readdirSync(dir,{recursive:true}).filter(x=>x.endsWith('telemetry.json'));
+            if(paths.length!==1)throw Error('Missing telemetry');
+            const file=dir+'/'+paths[0],st=fs.lstatSync(file);
+            if(!st.isFile()||st.isSymbolicLink()||st.size>16384)throw Error('Bad telemetry');
+            const {lifecycle,boundary}=JSON.parse(fs.readFileSync(file));
+            if(lifecycle.length>5||boundary.length>7||!boundary.every(validBoundary)||!lifecycle.every(validLifecycle))throw Error('Invalid telemetry');
+            for(const r of lifecycle)console.log('CHECKED',i,r.script,r.status,r.reason);
+            for(const r of boundary)console.log('CHECKED',i,r.script,r.step,r.firstOperation?.operation,r.firstOperation?.reason,r.firstCleanup?.operation,r.firstCleanup?.reason);
+          }
+          JS
