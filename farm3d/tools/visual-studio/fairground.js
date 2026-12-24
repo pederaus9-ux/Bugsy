@@ -1,0 +1,163 @@
+import * as T from './lib/three.module.min.js';
+
+// Scenic pieces use local coordinates. Bake their transforms once, including normals,
+// then submit a single vertex-coloured mesh per moving assembly.
+const tau=2*Math.PI,V=T.Vector3, up=new V(0,1,0);
+function atelier(){
+  const post=new T.BoxGeometry(), ball=new T.SphereGeometry(1,12,8);
+  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.78,side:T.DoubleSide});
+  const lamp=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
+  const transform=new T.Object3D(),v=new V(),normal=new T.Matrix3(),paint=new T.Color();
+  let xyz=[],norm=[],rgb=[],face=[];
+  function part(geo,col,x,y,z,w=1,h=1,d=1,rotation=null){
+    transform.position.set(x,y,z);transform.scale.set(w,h,d);
+    transform.quaternion.identity();
+    if(rotation?.isQuaternion)transform.quaternion.copy(rotation);
+    else if(rotation)transform.rotation.set(...rotation);
+    transform.updateMatrix();normal.getNormalMatrix(transform.matrix);
+    const p=geo.attributes.position,n=geo.attributes.normal,base=xyz.length/3;
+    for(let i=0;i<p.count;i++){
+      v.fromBufferAttribute(p,i).applyMatrix4(transform.matrix);xyz.push(v.x,v.y,v.z);
+      v.fromBufferAttribute(n,i).applyMatrix3(normal).normalize();norm.push(v.x,v.y,v.z);
+      paint.set(typeof col==='function'?col(i,p):col);rgb.push(paint.r,paint.g,paint.b);
+    }
+    if(geo.index)for(const i of geo.index.array)face.push(base+i);
+    else for(let i=0;i<p.count;i++)face.push(base+i);
+  }
+  const oval=(...a)=>part(ball,...a),box=(...a)=>part(post,...a);
+  function shaft(c,a,b,width,depth=width){
+    const p=new V(...a),q=new V(...b),n=q.clone().sub(p),r=new T.Quaternion().setFromUnitVectors(up,n.clone().normalize());
+    part(post,c,...p.lerp(q,.5).toArray(),width,n.length(),depth,r);
+  }
+  const cone=(c,t,b,h,y,n=24,x=0,z=0)=>part(new T.CylinderGeometry(t,b,h,n),c,x,y,z);
+  function cast(parent,name,glow=false){
+    const geo=new T.BufferGeometry();
+    for(const [key,a] of [['position',xyz],['color',rgb],['normal',norm]])geo.setAttribute(key,new T.Float32BufferAttribute(a,3));
+    geo.setIndex(face);
+    const m=new T.Mesh(geo,glow?lamp:mat);
+    m.name=name;m.raycast=()=>{};m.receiveShadow=!glow;
+    parent.add(m);xyz=[];norm=[];rgb=[];face=[];
+    return m;
+  }
+  return {part,oval,box,shaft,cone,cast};
+}
+function windmill(scene,b,rand){
+  const {oval,shaft,box,cone,cast,part}=b;
+  const wood=0x573a2c,lime=0xfff0c9,iron=0x2b4249,copper=0x44716c,tile=0xbb5039;
+  const island=new T.Group();
+  island.name='Foxglove Ridge';island.position.set(-43,0,-128);island.rotation.y=.23;scene.add(island);
+  // No solid structure or obstacle inside the live farm's 109 m placement boundary.
+  oval(0x7c9d51,0,-7,0,51,14,36);
+  oval(0x5b8649,25,-4,-29,92,10,29);
+  oval(0x75934b,-38,-6,-39,56,15,31);
+  for(let i=0;i<98;i++){
+    const x=(.5-rand())*89,z=rand()*29-18;
+    if(Math.abs(x)<7||Math.abs(x)<17&&z>1)continue;
+    const y=-7+14*Math.sqrt(Math.max(0,1-(x/51)**2-(z/36)**2)),h=2.7+rand()*5.5;
+    box(wood,x,y+h*.26,z,.23,h*.6,.26);
+    for(let j=0;j<4;j++)oval([0x395934,0x527638,0x89983c,0x597948][i%4],x+rand()-.5,y+h*(.5+j*.108),z+rand()-.5,h*.19,h*.28,h*.22);
+  }
+  for(let i=0;i<300;i++){
+    const a=rand()*tau,r=5+rand()*11,x=Math.cos(a)*r,z=Math.sin(a)*r;
+    oval([0xb68aa8,0x759934,0xd6a030,0xfff1d6,0x64812f][i%5],x,-6.9+14*Math.sqrt(1-(x/51)**2-(z/36)**2),z,.17,.22+rand()*.3,.15);
+  }
+  cone(0xb9a386,3.95,4.42,3.7,8.36,32);cone(lime,2.48,3.96,9.9,15.12,32);
+  for(let i=0;i<32;i++){
+    const a=tau*i/32,s=Math.sin(a),c=Math.cos(a);
+    for(const k of [2.5,3.16,3.75])box(wood,s*k,10.75,c*k,.69,.19,1.38,[0,a,0]);
+    if(i%2===0){
+      shaft(wood,[s*3.98,8.75,c*3.98],[s*5.04,10.75,c*5.04],.19);
+      box(wood,s*5,11.32,c*5,.12,1.35,.12);
+    }
+    for(const y of [11.25,11.92])box(wood,s*5,y,c*5,1.04,.105,.14,[0,a,0]);
+    if(i%4===0){
+      for(const y of [13.7,17.25]){
+        const r=4-(y-10.1)*.15;
+        box(wood,s*r,y,c*r,1.0,1.75,.39,[0,a,0]);
+        for(const u of [-1,1])for(const j of [-1,1])box(0x91c6c5,s*(r+.21)+c*.21*u,y+.365*j,c*(r+.21)-s*.21*u,.335,.64,.085,[0,a,0]);
+        box(tile,s*r,y-.92,c*r,1.38,.18,.85,[0,a,0]);
+      }
+    }
+  }
+  cone(wood,5.24,5.1,.32,10.73,32);cone(wood,2.7,2.68,.34,19.88);
+  cone(iron,3.11,2.81,.42,20.23);cone(copper,2.63,3.1,1.05,20.95);
+  cone(copper,.91,2.66,1.68,22.25);cone(iron,.12,.94,.58,23.36);
+  cone(wood,.08,.08,1.4,24);oval(0xe9a13f,0,24.75,0,.28,.3,.28);
+  box(wood,0,20.34,3,1.05,1.09,2.45);
+  cast(island,'Limewashed mill, gallery and ridge');
+  for(let j=0;j<4;j++){
+    const a=j*tau/4,c=Math.cos(a),s=Math.sin(a);
+    const sail=(x,y,z,w,h,d,col)=>box(col,c*x-s*y,s*x+c*y,z,w,h,d,[0,0,a]);
+    sail(0,5.58,0,.24,11.3,.34,wood);
+    for(let k=0;k<4;k++)sail(.37+k*.53,7.42,0,.079,7.28,.115,wood);
+    for(let k=0;k<15;k++)sail(.94,3.91+k*.51,.05,2.29,.095,.125,wood);
+    for(let k=0;k<7;k++){
+      sail(.92,4.44+k*1.02,.084,1.77,1,.05,k%2?0xf1d49b:0xffe6b6);
+      sail(.92,4.39+k*1.02,.121,1.86,.039,.03,0xba9665);
+    }
+    sail(.92,10.48,.156,1.81,.49,.04,tile);
+    sail(.92,9.87,.156,1.81,.16,.04,tile);
+  }
+  oval(tile,0,0,.18,.93,.93,.49);oval(0xe4bb53,0,0,.61,.45,.45,.22);
+  const rotor=cast(island,'Four reefed canvas sails');rotor.position.set(0,20.35,4.47);
+  rotor.rotation.z=-.74;
+  return rotor;
+}
+function balloon(scene,b,hues,x,y,z){
+  const {part,shaft,cone,cast}=b;
+  const levels=[[.53,1.45],[.69,2.04],[1.51,2.94],[2.4,4.13],[2.87,5.31],[2.93,6.44],[2.7,7.32],[2.26,8],[1.47,8.52],[.78,8.78],[.09,8.84]];
+  for(let k=0;k<16;k++){
+    const a=k*tau/16,mesh=new T.PlaneGeometry(1,1,5,10),p=mesh.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const u=(i%6)/5,[r,h]=levels[Math.floor(i/6)],v=(u+k)*tau/16,w=r*(1+.047*Math.sin(u*Math.PI));
+      p.setXYZ(i,Math.sin(v)*w,h,Math.cos(v)*w);
+    }
+    mesh.computeVertexNormals();
+    part(mesh,i=>(Math.floor(i/6)===3||Math.floor(i/6)===8)?0xffd580:hues[k%hues.length],0,0,0);
+    if(k%4===0)shaft(0x382b24,[Math.sin(a)*.51,.18,Math.cos(a)*.51],[Math.sin(a)*.67,2,Math.cos(a)*.67],.043);
+  }
+  cone(0x7b4a28,.74,.55,.86,0,12);cone(0x4f321f,.75,.76,.14,.42,12);
+  cone(0x482b18,.63,.61,.15,1.46,16);
+  const m=cast(scene,'Silk and wicker');m.position.set(x,y,z);
+  return m;
+}
+function garlands(scene,b){
+  const {shaft,part,cast,oval}=b;
+  const shape=new T.Shape();shape.moveTo(-.215,0);shape.lineTo(0,-.56);shape.lineTo(.215,0);
+  const cloth=new T.ShapeGeometry(shape),g=new T.Group();scene.add(g);
+  for(const s of [-1,1]){
+    const f=x=>4.92-1.1*Math.sin(x*Math.PI/4.3)-.16*x;
+    for(let i=0;i<16;i++){
+      const x=i*.256;
+      shaft(0x39291e,[x*s,f(x),5.99],[(x+.256)*s,f(x+.256),5.99],.032);
+      if(i%2)part(cloth,[0xe76946,0xf9c54a,0x439080,0xffefd0][(i>>1)%4],s*x,f(x),6,.94,.9,1,[.15,0,Math.atan((f(x+.1)-f(x))/.1)*s]);
+    }
+  }
+  cast(g,'Harvest pennants');
+  for(let i=-14;i<=14;i++){
+    const z=i*.39;
+    for(const s of [-1,1])oval(0xffda68,s*4.37,3.55-.19*Math.cos(z*1.13),z,.076,.106,.076);
+  }
+  const bulbs=cast(g,'Honey light bulbs',true);
+  return {g,bulbs};
+}
+export function fairground({scene,G}){
+  let seed=184721;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
+  const b=atelier(),rotor=windmill(scene,b,random),flags=garlands(scene,b);
+  const fleet=[balloon(scene,b,[0xa32e23,0xe65035,0xffefe2,0xffcf73],-31,15,-48),
+    balloon(scene,b,[0x256664,0x4da7a2,0xffecb4,0xffce68],-2,23,-71),
+    balloon(scene,b,[0x375f83,0x8ea7c1,0xe0b159,0xffe4bb],-65,23,-91)];
+  const centers=fleet.map(m=>m.position.clone());
+  return (t,rewards)=>{
+    t=G.reducedMotion()?0:t;
+    rotor.rotation.z=-.74+t*.172;
+    flags.g.visible=rewards[0];flags.bulbs.visible=rewards[1];
+    for(let i=0;i<3;i++){
+      const m=fleet[i];m.visible=i===0||rewards[2]||rewards[3];
+      m.position.x=centers[i].x+Math.sin(t*.044+i)*10;
+      m.position.y=centers[i].y+Math.sin(t*.23+i)*.8;
+      m.rotation.y=i+t*.042;m.rotation.z=.026*Math.cos(t*.35+i);
+    }
+  };
+}

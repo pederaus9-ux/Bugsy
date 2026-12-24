@@ -96,6 +96,26 @@ module.exports=({html,game,sw,once,out,ns})=>{
   }
   badge('🪙','<circle cx="16" cy="17" r="14" fill="#a76321"/><circle cx="16" cy="15" r="13" fill="#ffc650" stroke="#fff5b2" stroke-width="1.6"/><circle cx="16" cy="15" r="9" stroke="#cc8021" stroke-width="1.5" fill="#ec9d31"/><path d="m16 7 2.5 5.4 5.6.6-4.4 4.1 1.2 5.2-4.9-2.8-5 2.8 1.3-5.2L8 13l5.5-.6z" fill="#fff3a4"/>');
   badge('💎','<path d="M2 13 9 5H23L30 13 16 29Z" fill="#1b78a1" stroke="#12536e" stroke-linejoin="round"/><path d="M2 13 9 5H23L30 13Z" fill="#64dbe4"/><path d="M10 13 16 5 22 13 16 28Z" fill="#36b2cf"/><path d="M10 13 16 5 22 13Z" fill="#b8ffff"/><path d="M2 13 10 13 16 28Z" fill="#82e4ef"/><path d="M7 9 9 3 11 9 16 10 11 11 9 16 8 11 3 10Z" fill="#fff"/>');
+  files.push('fairground.js','almanac.js','plates.js','journal.css');
+  after('<link rel="stylesheet" href="studio.css">','<link rel="stylesheet" href="journal.css">');
+  after('import * as THREE from "./lib/three.module.min.js";','import {almanac} from "./almanac.js";');
+  // Keep the season, clocks and weather effects used for production and XP.
+  // Only the visual lens changes in the disposable play edition.
+  before('let weatherSeason = null;', 'let fairSky = qs.has("shot")||qs.has("debug")||qs.has("preset") ? null : "noon";');
+  patch('applyWeather() { seasonalLeaves.setSeason(G.THEME.season);','applyWeather() { if(fairSky)return; seasonalLeaves.setSeason(G.THEME.season);');
+  patch('weatherSeason = G.THEME.season;\n  seasonalLeaves.setSeason(G.THEME.season);',
+    'weatherSeason = G.THEME.season;\n  seasonalLeaves.setSeason(fairSky?(fairSky==="snow"?"winter":"summer"):G.THEME.season);');
+  patch('setPreset(qs.get("preset") || G.lookNow());','setPreset(fairSky || qs.get("preset") || G.lookNow());');
+  before('bootStep("drawing the first picture");',
+    'const fair=almanac({G,scene,cam,view,plots,ready:()=>!walk&&!editMode&&!wardrobeOn&&!visiting&&!animalPenEditing&&!photoMode&&!intro&&!G.panel,focus:focusOn,openSeeds,sky:()=>fairSky,setSky:name=>{fairSky=name==="local"?null:name;setPreset(fairSky||G.lookNow());}});');
+  after('studio.update(dt,t);','fair(dt,t);');
+  patch('dur:5200, done, to, from:{yaw:to.yaw + 2.4, pitch:1.1, dist:68, target:to.target.clone().add(new THREE.Vector3(-8, 0, -6))}',
+    'dur:7200, done, to, from:{yaw:.33, pitch:.125, dist:22, target:new THREE.Vector3(-6,3.25,4)}');
+  patch('el.addEventListener("pointerdown", done);',
+    'el.addEventListener("pointerdown",()=>{done();if(intro){const b=intro.to;Object.assign(cam,{yaw:b.yaw,pitch:b.pitch,dist:b.dist});cam.target.copy(b.target);intro=null;}});');
+  game=once(game,'sfx("plant");','sfx("plant");window.dispatchEvent(new Event("fair-plant"));');
+  game=once(game,'export function questsToday() {','export const fairTask=q=>questDef(q.m).t.replace("{n}",q.n);\nexport function questsToday() {');
+  game=once(game,'setTimeout(() => toast("💾 Tip: back up your farm. Tap ⚙️ → Backup."), 5000);','// The preview has its own session notice.');
   for(const f of files)fs.copyFileSync(path.join(__dirname,f),path.join(out,f));
   sw=once(sw,'const SHELL = [','const SHELL = ['+files.map(f=>JSON.stringify(f)+',').join(''));
   return {html,game,sw};
